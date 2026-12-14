@@ -1,4 +1,8 @@
-from flask import Flask, jsonify, redirect, render_template, request, session, url_for
+from datetime import datetime
+import csv
+from io import BytesIO, StringIO
+
+from flask import Flask, jsonify, redirect, render_template, request, session, url_for, send_file
 
 from config import cau_hinh
 from nghiep_vu.xac_thuc_xu_ly import dang_nhap_he_thong
@@ -277,13 +281,58 @@ def api_bao_cao():
 @app.route("/api/quan-ly/bao-cao/xuat", methods=["GET", "POST"])
 def api_xuat_bao_cao():
     bo_loc = request.args.to_dict()
+    bo_loc["LoaiXe"] = request.args.get("loai_xe") or request.args.get("LoaiXe") or ""
+    bo_loc["MaKV"] = request.args.get("ma_kv") or request.args.get("MaKV") or ""
+    bo_loc["TenKV"] = request.args.get("khu_vuc") or request.args.get("TenKV") or ""
+    if request.args.get("tuan"):
+        bo_loc["ky"] = "TUAN"
     bo_loc.update(lay_du_lieu())
-    return jsonify(
-        xuat_bao_cao(
-            bo_loc.get("loai_bao_cao", "doanh_thu"),
-            bo_loc.get("dinh_dang", "csv"),
-            bo_loc,
-        )
+    loai = (bo_loc.get("loai_bao_cao") or "doanh_thu").lower()
+    ket_qua = xuat_bao_cao(loai, "csv", bo_loc)
+    du_lieu = ket_qua["du_lieu"]
+    buffer = BytesIO()
+    noi_dung = StringIO(newline="")
+    ten_loai = "doanh_thu" if loai in ("doanh_thu", "DOANH_THU") else "luu_luong"
+
+    if ten_loai == "doanh_thu":
+        writer = csv.writer(noi_dung)
+        writer.writerow(["Ngay", "LoaiXe", "DoanhThu"])
+        for dong in du_lieu.get("bieu_do_duong", []):
+            writer.writerow([dong.get("ngay", ""), "", dong.get("doanh_thu", 0)])
+        writer.writerow([])
+        writer.writerow(["LoaiXe", "DoanhThu"])
+        for loai_xe, doanh_thu in du_lieu.get("bieu_do_tron", {}).items():
+            writer.writerow([loai_xe, doanh_thu])
+        writer.writerow([])
+        writer.writerow(["TongDoanhThu", du_lieu.get("tong_doanh_thu", 0)])
+    else:
+        writer = csv.writer(noi_dung)
+        writer.writerow(["TongXeVao", du_lieu.get("tong_xe_vao", 0)])
+        writer.writerow(["TongXeRa", du_lieu.get("tong_xe_ra", 0)])
+        writer.writerow([])
+        writer.writerow(["KhungGio", "XeVao", "XeRa"])
+        for khung_gio, dong in du_lieu.get("theo_khung_gio", {}).items():
+            writer.writerow([khung_gio, dong.get("xe_vao", 0), dong.get("xe_ra", 0)])
+        writer.writerow([])
+        writer.writerow(["MaTang", "MaKV", "TenKV", "LuotVao", "LuotRa"])
+        for dong in du_lieu.get("theo_khu_vuc", []):
+            writer.writerow([
+                dong.get("MaTang", ""),
+                dong.get("MaKV", ""),
+                dong.get("TenKV", ""),
+                dong.get("luot_vao", 0),
+                dong.get("luot_ra", 0),
+            ])
+
+    buffer.write(("\ufeff" + noi_dung.getvalue()).encode("utf-8"))
+    buffer.seek(0)
+    ngay = datetime.now().strftime("%Y%m%d_%H%M%S")
+    ten_file = f"bao_cao_{ten_loai}_{ngay}.csv"
+    return send_file(
+        buffer,
+        mimetype="text/csv; charset=utf-8",
+        as_attachment=True,
+        download_name=ten_file,
     )
 
 

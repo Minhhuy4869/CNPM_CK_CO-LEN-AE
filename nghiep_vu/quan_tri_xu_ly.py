@@ -273,6 +273,7 @@ def tong_hop_luu_luong(bo_loc=None):
         bo_loc = {}
     ma_tang_loc = bo_loc.get("MaTang")
     ma_kv_loc = bo_loc.get("MaKV")
+    ten_kv_loc = bo_loc.get("TenKV")
     tu_ngay, den_ngay = _lay_khoang_ngay_bo_loc(bo_loc)
     ds_luot = lay_du_lieu_luot_gui_bao_cao(tu_ngay, den_ngay)
     cac_khung_gio = ["06h-09h", "09h-12h", "12h-17h", "17h-22h"]
@@ -289,6 +290,8 @@ def tong_hop_luu_luong(bo_loc=None):
         if ma_tang_loc and ma_tang != ma_tang_loc:
             continue
         if ma_kv_loc and ma_kv != ma_kv_loc:
+            continue
+        if ten_kv_loc and (dong.get("TenKV") or "") != ten_kv_loc:
             continue
         thoi_gian_vao = dong.get("ThoiGianVao")
         if thoi_gian_vao is not None:
@@ -324,8 +327,10 @@ def tong_hop_luu_luong(bo_loc=None):
     }
 
 def xuat_bao_cao(loai_bao_cao, dinh_dang="json", bo_loc=None):
-    if loai_bao_cao == "LUU_LUONG":
+    ma_loai = str(loai_bao_cao or "").upper()
+    if ma_loai in ("LUU_LUONG", "LUU LUONG"):
         du_lieu = tong_hop_luu_luong(bo_loc)
+        loai_bao_cao = "LUU_LUONG"
     else:
         loai_bao_cao = "DOANH_THU"
         du_lieu = tong_hop_doanh_thu(bo_loc)

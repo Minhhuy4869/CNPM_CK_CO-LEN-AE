@@ -193,15 +193,34 @@ document.addEventListener("DOMContentLoaded", () => {
 
   async function xuatBaoCao(loai) {
     try {
-      const res = await fetch(`/api/quan-ly/bao-cao/xuat?loai_bao_cao=${encodeURIComponent(loai)}&dinh_dang=csv`);
-      const data = await res.json();
-      if (data.url || data.duong_dan) {
-        const a = document.createElement("a");
-        a.href = data.url || data.duong_dan;
-        a.download = "";
-        a.click();
+      const params = new URLSearchParams();
+      params.set("loai_bao_cao", loai);
+      params.set("dinh_dang", "csv");
+      if (loai === "doanh_thu") {
+        const tuan = document.getElementById("selTuanDoanhThu")?.value;
+        const loaiXe = document.getElementById("selLoaiXeDoanhThu")?.value;
+        if (tuan) params.set("tuan", tuan);
+        if (loaiXe) params.set("loai_xe", loaiXe);
+      } else {
+        const tuan = document.getElementById("selTuanLuuLuong")?.value;
+        const khuVuc = document.getElementById("selKhuVucLuuLuong")?.value;
+        if (tuan) params.set("tuan", tuan);
+        if (khuVuc) params.set("khu_vuc", khuVuc);
       }
-      hienToast(data.thong_bao || "Đã xuất báo cáo thành công.", "thanh-cong");
+
+      const res = await fetch(`/api/quan-ly/bao-cao/xuat?${params.toString()}`);
+      if (!res.ok) throw new Error("Không thể xuất báo cáo.");
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      const tenFile = res.headers.get("Content-Disposition")?.match(/filename[^;=]*=((['"]).*?\2|[^;]+)/)?.[1];
+      a.download = tenFile ? tenFile.replace(/^['"]|['"]$/g, "") : `bao_cao_${loai}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      hienToast("Đã tải báo cáo CSV thành công.", "thanh-cong");
     } catch (err) {
       hienToast(err.message || "Không thể xuất báo cáo.", "loi");
     }
