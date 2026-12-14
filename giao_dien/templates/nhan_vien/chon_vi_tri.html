@@ -1,35 +1,61 @@
-{% extends "base.html" %}
-{% block title %}Chọn vị trí{% endblock %}
-{% block staff_title %}Chọn vị trí{% endblock %}
-{% block staff_actions %}
-  <a class="btn-header-outline" href="{{ url_for('trang_tim_kiem_xe') }}">🔍 Tìm xe</a>
-{% endblock %}
-{% block staff_content %}
-<div data-page="assign" style="display:flex; flex-direction:column; gap:14px;">
-  <section class="scanned-banner">
-    <small>XE VỪA QUÉT THẺ</small>
-    <div class="scanned-plate" id="assignCurrentPlate">51H-123.45</div>
-    <div class="scanned-time" id="assignCurrentTime">Vào 08:00 AM</div>
-  </section>
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#143D7A">
+  <title>Chọn vị trí | Tinh Quang</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/dung_chung.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/nhan_vien_ca_truc.css') }}">
+</head>
+<body class="nv-trang">
+  <main class="nv-bao-ngoai">
+    <div class="nv-khung-dt">
+      <header class="nv-header">
+        <div class="nv-header-trai">
+          <img class="logo-nen-navy nv-logo" src="{{ url_for('static', filename='images/logo-tinh-quang.png') }}" alt="Tinh Quang">
+          <div class="nv-thong-tin">
+            <h1 class="nv-tieu-de">Chọn vị trí</h1>
+            <p class="nv-nguoi-dung">NV tuần. {{ session.get('HoTen', 'Phạm Hoài Bảo') }}</p>
+            <button type="button" class="nv-nut-tang" id="btnChonTang" data-ma-tang="{{ session.get('MaTang', 'TB') }}">
+              {{ session.get('TenTang') or session.get('MaTang') or 'Tầng B' }}
+            </button>
+          </div>
+        </div>
+        <div class="nv-header-phai">
+          <a class="nv-nut-tim" id="btnTimXe" href="{{ url_for('trang_tim_kiem_xe') }}">🔍 Tìm xe</a>
+          <a class="nut--dang-xuat" id="btnDangXuat" href="{{ url_for('dang_xuat') }}">Đăng xuất</a>
+        </div>
+      </header>
 
-  <section class="zone-header">
-    <h2>Chọn phân khu</h2>
-    <p>Chọn trực tiếp nguyên khối khu vực xe hướng đến</p>
-    <div class="selected-zone-note" id="selectedZoneLabel">
-      <span>📍</span>
-      <span>Chưa chọn phân khu</span>
+      <div class="nv-noi-dung">
+        <section class="nv-banner-xe" id="theXeVuaQuet" data-ma-lg="LG1001">
+          <small>XE VỪA QUÉT THẺ</small>
+          <div class="nv-banner-bien-so">51H-123.45</div>
+          <div class="nv-banner-gio">Vào 08:00 AM</div>
+        </section>
+
+        <section class="nv-chon-khu-dau">
+          <h2>Chọn phân khu</h2>
+          <p>Chọn trực tiếp nguyên khối khu vực xe hướng đến</p>
+          <div class="nv-da-chon-khu" id="txtDaChonKhu">📍 Chưa chọn phân khu</div>
+        </section>
+
+        <div class="nv-luoi-khu" id="luoiPhanKhu">
+          <div class="trang-thai-rong">Đang tải danh sách khu vực...</div>
+        </div>
+
+        <button class="nut nut--chinh" id="btnXacNhanXepKhu" type="button" style="width:100%; height:44px;">
+          XÁC NHẬN VỊ TRÍ ĐỖ
+        </button>
+      </div>
     </div>
-  </section>
+  </main>
 
-  <form id="assignForm" style="display:flex; flex-direction:column; gap:14px;">
-    <input type="hidden" id="assignTurnId" name="MaLG" value="LG1002">
-    <input type="hidden" id="areaSelect" name="MaKV" value="">
-
-    <div class="zone-grid" id="areaList">
-      <div class="empty-state">Đang tải danh sách khu vực...</div>
-    </div>
-
-    <button class="btn btn-navy" type="submit" style="width:100%; height:44px;">XÁC NHẬN VỊ TRÍ ĐỖ</button>
-  </form>
-</div>
-{% endblock %}
+  <div class="vung-toast" id="vungToast" aria-live="polite"></div>
+  <script src="{{ url_for('static', filename='js/chon_vi_tri.js') }}" defer></script>
+</body>
+</html>

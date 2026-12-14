@@ -1,127 +1,123 @@
-{% extends "base.html" %}
-{% block title %}Báo cáo{% endblock %}
-{% block breadcrumb %}Báo cáo doanh thu và lưu lượng xe{% endblock %}
-{% block content %}
-<div data-page="reports" style="display:flex; flex-direction:column; gap:20px;">
-  <!-- BÁO CÁO DOANH THU -->
-  <section class="panel-card panel-card-blue">
-    <form id="reportFilterForm" class="panel-header">
-      <h2 class="panel-title">BÁO CÁO DOANH THU</h2>
-      <div class="filter-controls">
-        <select class="select-pill" name="tuan" id="revenueWeekSelect" aria-label="Chọn tuần">
-          <option value="6">Tuần 6 (07/12 - 13/12)</option>
-          <option value="5">Tuần 5 (30/11 - 06/12)</option>
-          <option value="4">Tuần 4 (23/11 - 29/11)</option>
-        </select>
-        <select class="select-pill" name="loai_xe" id="revenueVehicleSelect" aria-label="Loại xe">
-          <option value="">Loại xe: Tất cả</option>
-          <option value="O_TO">Loại xe: Ô tô</option>
-          <option value="XE_MAY">Loại xe: Xe máy</option>
-          <option value="XE_DIEN">Loại xe: Xe điện</option>
-        </select>
-        <button class="btn btn-blue" type="button" data-export-report="doanh_thu">Xuất doanh thu</button>
-      </div>
-    </form>
-
-    <div class="panel-body">
-      <div class="kpi-row">
-        <div class="kpi-box">
-          <small>Tổng doanh thu tuần</small>
-          <strong id="reportRevenueWeek">—</strong>
-        </div>
-        <div class="kpi-box">
-          <small>Tổng doanh thu tháng</small>
-          <strong id="reportRevenueMonth">—</strong>
-        </div>
-      </div>
-
-      <div class="report-charts-grid">
-        <div class="chart-card">
-          <div class="chart-card-head">
-            <h3>Sơ đồ đường biến động doanh thu trong tuần</h3>
-            <span class="chart-unit">Đơn vị: Nghìn đồng</span>
-          </div>
-          <div class="svg-chart-wrap" id="revenueLineChart"></div>
-        </div>
-
-        <div class="chart-card">
-          <div class="chart-card-head">
-            <h3>Biểu đồ tròn tỷ trọng doanh thu trong tuần theo loại xe</h3>
-          </div>
-          <div class="pie-layout">
-            <div id="revenuePieChart"></div>
-            <div class="pie-legend" id="revenuePieLegend"></div>
-          </div>
-        </div>
-      </div>
+{% extends "quan_ly/base_quan_ly.html" %}
+{% block tieu_de %}Báo cáo{% endblock %}
+{% block tieu_de_trang %}Báo cáo doanh thu và lưu lượng xe{% endblock %}
+{% block noi_dung %}
+<section class="ql-khung ql-khung--xanh">
+  <div class="ql-khung-dau">
+    <h2 class="ql-khung-tieu-de">BÁO CÁO DOANH THU</h2>
+    <div class="ql-bo-loc">
+      <select class="ql-chon-loc" id="selTuanDoanhThu" aria-label="Chọn tuần">
+        <option value="6">Tuần 6 (07/12 - 13/12)</option>
+        <option value="5">Tuần 5 (30/11 - 06/12)</option>
+        <option value="4">Tuần 4 (23/11 - 29/11)</option>
+      </select>
+      <select class="ql-chon-loc" id="selLoaiXeDoanhThu" aria-label="Loại xe">
+        <option value="">Loại xe: Tất cả</option>
+        <option value="O_TO">Loại xe: Ô tô</option>
+        <option value="XE_MAY">Loại xe: Xe máy</option>
+        <option value="XE_DIEN">Loại xe: Xe điện</option>
+      </select>
+      <button class="nut nut--xanh-duong" id="btnXuatDoanhThu" type="button">Xuất doanh thu</button>
     </div>
-  </section>
+  </div>
 
-  <!-- BÁO CÁO LƯU LƯỢNG XE -->
-  <section class="panel-card panel-card-blue">
-    <div class="panel-header">
-      <h2 class="panel-title">BÁO CÁO LƯU LƯỢNG XE</h2>
-      <div class="filter-controls">
-        <select class="select-pill" id="trafficWeekSelect" aria-label="Chọn tuần lưu lượng">
-          <option value="6">Tuần 6 (07/12 - 13/12)</option>
-          <option value="5">Tuần 5 (30/11 - 06/12)</option>
-        </select>
-        <select class="select-pill" id="trafficAreaSelect" aria-label="Khu vực">
-          <option value="">Khu vực: Tất cả</option>
-          <option value="Tầng A">Khu vực: Tầng A</option>
-          <option value="Tầng B">Khu vực: Tầng B</option>
-          <option value="Tầng C">Khu vực: Tầng C</option>
-          <option value="Ngoài trời">Khu vực: Ngoài trời</option>
-        </select>
-        <button class="btn btn-teal" type="button" data-export-report="luu_luong">Xuất lưu lượng</button>
+  <div class="ql-khung-than">
+    <div class="ql-kpi-hang">
+      <div class="ql-kpi-o">
+        <small>Tổng doanh thu tuần</small>
+        <strong id="tongDoanhThuTuan">—</strong>
+      </div>
+      <div class="ql-kpi-o">
+        <small>Tổng doanh thu tháng</small>
+        <strong id="tongDoanhThuThang">—</strong>
       </div>
     </div>
 
-    <div class="panel-body">
-      <div class="traffic-grid">
-        <div class="chart-card">
-          <div class="chart-card-head">
-            <h3>Sơ đồ cột lưu lượng xe trong tuần theo khung giờ</h3>
-            <div class="chart-legend-inline">
-              <span><i class="legend-dot" style="background:#0d9488;"></i> Xe vào</span>
-              <span><i class="legend-dot" style="background:#4f46e5;"></i> Xe ra</span>
-            </div>
-          </div>
-          <div class="svg-chart-wrap" id="trafficBarChart"></div>
+    <div class="ql-luoi-bieu-do">
+      <div class="ql-the-bieu-do">
+        <div class="ql-bieu-do-dau">
+          <h3>Sơ đồ đường biến động doanh thu trong tuần</h3>
+          <span class="ql-don-vi">Đơn vị: Nghìn đồng</span>
         </div>
+        <div class="ql-bieu-do-svg" id="bieuDoDoanhThuTuan"></div>
+      </div>
 
-        <div class="traffic-kpi-col">
-          <div class="traffic-kpi-card">
-            <small>Xe vào</small>
-            <strong id="reportEntries">—</strong>
-          </div>
-          <div class="traffic-kpi-card">
-            <small>Xe ra</small>
-            <strong id="reportExits">—</strong>
+      <div class="ql-the-bieu-do">
+        <div class="ql-bieu-do-dau">
+          <h3>Biểu đồ tròn tỷ trọng doanh thu trong tuần theo loại xe</h3>
+        </div>
+        <div class="ql-tron-bo-cuc" id="bieuDoTyTrongLoaiXe"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="ql-khung ql-khung--xanh">
+  <div class="ql-khung-dau">
+    <h2 class="ql-khung-tieu-de">BÁO CÁO LƯU LƯỢNG XE</h2>
+    <div class="ql-bo-loc">
+      <select class="ql-chon-loc" id="selTuanLuuLuong" aria-label="Chọn tuần lưu lượng">
+        <option value="6">Tuần 6 (07/12 - 13/12)</option>
+        <option value="5">Tuần 5 (30/11 - 06/12)</option>
+      </select>
+      <select class="ql-chon-loc" id="selKhuVucLuuLuong" aria-label="Khu vực">
+        <option value="">Khu vực: Tất cả</option>
+        <option value="Tầng A">Khu vực: Tầng A</option>
+        <option value="Tầng B">Khu vực: Tầng B</option>
+        <option value="Tầng C">Khu vực: Tầng C</option>
+        <option value="Ngoài trời">Khu vực: Ngoài trời</option>
+      </select>
+      <button class="nut nut--xanh-ngoc" id="btnXuatLuuLuong" type="button">Xuất lưu lượng</button>
+    </div>
+  </div>
+
+  <div class="ql-khung-than">
+    <div class="ql-luoi-luu-luong">
+      <div class="ql-the-bieu-do">
+        <div class="ql-bieu-do-dau">
+          <h3>Sơ đồ cột lưu lượng xe trong tuần theo khung giờ</h3>
+          <div class="ql-chu-thich-cot">
+            <span><i class="ql-o-mau" style="background:#0d9488;"></i> Xe vào</span>
+            <span><i class="ql-o-mau" style="background:#4f46e5;"></i> Xe ra</span>
           </div>
         </div>
+        <div class="ql-bieu-do-svg" id="bieuDoLuuLuongKhungGio"></div>
+      </div>
 
-        <div class="chart-card">
-          <div class="chart-card-head">
-            <h3>Bảng chi tiết lưu lượng xe trong tuần theo khu vực</h3>
-          </div>
-          <div class="table-wrap">
-            <table class="data-table">
-              <thead>
-                <tr>
-                  <th>Khu vực</th>
-                  <th class="text-center">Lượt vào</th>
-                  <th class="text-center">Lượt ra</th>
-                </tr>
-              </thead>
-              <tbody id="trafficRows">
-                <tr><td colspan="3"><div class="empty-state">Đang tải dữ liệu...</div></td></tr>
-              </tbody>
-            </table>
-          </div>
+      <div class="ql-cot-kpi-luu-luong">
+        <div class="ql-the-kpi-luu-luong">
+          <small>Xe vào</small>
+          <strong id="tongLuotVao">—</strong>
+        </div>
+        <div class="ql-the-kpi-luu-luong">
+          <small>Xe ra</small>
+          <strong id="tongLuotRa">—</strong>
+        </div>
+      </div>
+
+      <div class="ql-the-bieu-do">
+        <div class="ql-bieu-do-dau">
+          <h3>Bảng chi tiết lưu lượng xe trong tuần theo khu vực</h3>
+        </div>
+        <div class="ql-bang-bao">
+          <table class="ql-bang">
+            <thead>
+              <tr>
+                <th>Khu vực</th>
+                <th class="ql-can-giua">Lượt vào</th>
+                <th class="ql-can-giua">Lượt ra</th>
+              </tr>
+            </thead>
+            <tbody id="bangLuuLuongKhuVuc">
+              <tr><td colspan="3"><div class="trang-thai-rong">Đang tải dữ liệu...</div></td></tr>
+            </tbody>
+          </table>
         </div>
       </div>
     </div>
-  </section>
-</div>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/bao_cao.js') }}" defer></script>
 {% endblock %}

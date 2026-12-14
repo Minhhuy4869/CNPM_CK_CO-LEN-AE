@@ -1,87 +1,85 @@
-{% extends "base.html" %}
-{% block title %}Quản lý nhân viên{% endblock %}
-{% block breadcrumb %}Quản lý nhân viên và phân quyền phụ trách{% endblock %}
-{% block content %}
-<div data-page="staff" style="display:flex; flex-direction:column; gap:20px;">
-  <!-- FORM THÊM / CHỈNH SỬA -->
-  <section class="panel-card" id="staffFormCard">
-    <div class="panel-header panel-header-tint">
-      <h2 class="panel-title" id="staffFormTitle">THÊM / CHỈNH SỬA NHÂN VIÊN</h2>
-      <span class="mode-badge" id="staffModeBadge">Chế độ: Thêm mới nhân viên</span>
-    </div>
-    <div class="panel-body">
-      <form id="staffForm">
-        <input type="hidden" id="staffEditModeId" name="EditMaNV" value="">
-        <div class="staff-form-row-1">
-          <div class="field-group">
-            <label class="field-label" for="staffId">Mã nhân viên</label>
-            <input class="form-control" id="staffId" name="MaNV" placeholder="NV005">
-          </div>
-          <div class="field-group">
-            <label class="field-label" for="staffName">Họ và tên</label>
-            <input class="form-control" id="staffName" name="HoTen" placeholder="Lê Minh Khôi" required>
-          </div>
-          <div class="field-group">
-            <label class="field-label" for="staffPhone">Số điện thoại</label>
-            <input class="form-control" id="staffPhone" name="SoDienThoai" placeholder="0909 112 233">
-          </div>
-          <div class="field-group">
-            <label class="field-label" for="staffAccount">Tài khoản đăng nhập</label>
-            <input class="form-control" id="staffAccount" name="TaiKhoan" placeholder="khoi.lm" required>
-          </div>
-          <div class="field-group">
-            <label class="field-label" for="staffPassword">Mật khẩu đăng nhập</label>
-            <input class="form-control" id="staffPassword" name="MatKhau" type="text" placeholder="123@khoi.lm">
-          </div>
+{% extends "quan_ly/base_quan_ly.html" %}
+{% block tieu_de %}Quản lý nhân viên{% endblock %}
+{% block tieu_de_trang %}Quản lý nhân viên và phân quyền phụ trách{% endblock %}
+{% block noi_dung %}
+<section class="ql-khung">
+  <div class="ql-khung-dau ql-khung-dau--noi">
+    <h2 class="ql-khung-tieu-de">THÊM / CHỈNH SỬA NHÂN VIÊN</h2>
+    <span class="badge badge--navy" id="cheDoNhanVien">Chế độ: Thêm mới nhân viên</span>
+  </div>
+  <div class="ql-khung-than">
+    <form id="formNhanVien">
+      <div class="ql-form-nv-hang-1">
+        <div class="nhom-truong">
+          <label class="nhan-truong" for="txtMaNV">Mã nhân viên</label>
+          <input class="o-nhap" id="txtMaNV" name="MaNV" placeholder="NV005">
         </div>
-
-        <div class="staff-form-row-2">
-          <div class="field-group">
-            <label class="field-label" for="staffRole">Phân quyền vai trò</label>
-            <select class="form-control form-control-highlight" id="staffRole" name="VaiTro" required>
-              <option value="NHAN_VIEN_TUAN">Nhân viên tuần (Hướng dẫn, chọn vị trí, tìm kiếm xe)</option>
-              <option value="NHAN_VIEN_TRUC">Nhân viên trực (Quét biển số cổng vào / ra)</option>
-              <option value="QUAN_LY">Quản lý (Báo cáo, nhân sự, khu vực, định giá)</option>
-            </select>
-          </div>
-          <div class="field-group">
-            <label class="field-label" for="staffFloor">Tầng phụ trách</label>
-            <select class="form-control form-control-highlight" id="staffFloor" name="MaTang">
-              <option value="Tầng A">Tầng A</option>
-              <option value="Tầng B">Tầng B</option>
-              <option value="Tầng C">Tầng C</option>
-              <option value="Ngoài trời">Ngoài trời</option>
-            </select>
-          </div>
-          <button class="btn btn-navy" type="submit" style="min-width:168px;">LƯU NHÂN VIÊN</button>
-          <button class="btn btn-outline-navy" type="button" data-reset-staff-form style="min-width:120px;">HỦY</button>
+        <div class="nhom-truong">
+          <label class="nhan-truong" for="txtHoTen">Họ và tên</label>
+          <input class="o-nhap" id="txtHoTen" name="HoTen" placeholder="Lê Minh Khôi" required>
         </div>
-      </form>
-    </div>
-  </section>
-
-  <!-- DANH SÁCH NHÂN VIÊN -->
-  <section class="panel-card">
-    <div class="panel-body">
-      <h2 class="panel-title" style="margin-bottom:14px;">DANH SÁCH NHÂN VIÊN VÀ PHÂN CÔNG THEO TẦNG</h2>
-      <div class="table-wrap">
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th>Mã NV</th>
-              <th>Họ tên</th>
-              <th>SĐT</th>
-              <th>Vai trò</th>
-              <th>Tầng phụ trách</th>
-              <th class="text-center">Thao tác</th>
-            </tr>
-          </thead>
-          <tbody id="staffRows">
-            <tr><td colspan="6"><div class="empty-state">Đang tải danh sách nhân viên...</div></td></tr>
-          </tbody>
-        </table>
+        <div class="nhom-truong">
+          <label class="nhan-truong" for="txtSDT">Số điện thoại</label>
+          <input class="o-nhap" id="txtSDT" name="SoDienThoai" placeholder="0909 112 233">
+        </div>
+        <div class="nhom-truong">
+          <label class="nhan-truong" for="txtTaiKhoan">Tài khoản đăng nhập</label>
+          <input class="o-nhap" id="txtTaiKhoan" name="TaiKhoan" placeholder="khoi.lm" required>
+        </div>
+        <div class="nhom-truong">
+          <label class="nhan-truong" for="txtMatKhau">Mật khẩu đăng nhập</label>
+          <input class="o-nhap" id="txtMatKhau" name="MatKhau" type="text" placeholder="123@khoi.lm">
+        </div>
       </div>
+
+      <div class="ql-form-nv-hang-2">
+        <div class="nhom-truong">
+          <label class="nhan-truong" for="selVaiTro">Phân quyền vai trò</label>
+          <select class="o-chon o-chon--noi-bat" id="selVaiTro" name="VaiTro" required>
+            <option value="NHAN_VIEN_TUAN">Nhân viên tuần (Hướng dẫn, chọn vị trí, tìm kiếm xe)</option>
+            <option value="NHAN_VIEN_TRUC">Nhân viên trực (Quét biển số cổng vào / ra)</option>
+            <option value="QUAN_LY">Quản lý (Báo cáo, nhân sự, khu vực, định giá)</option>
+          </select>
+        </div>
+        <div class="nhom-truong">
+          <label class="nhan-truong" for="selTangPhuTrach">Tầng phụ trách</label>
+          <select class="o-chon o-chon--noi-bat" id="selTangPhuTrach" name="MaTang">
+            <option value="Tầng A">Tầng A</option>
+            <option value="Tầng B">Tầng B</option>
+            <option value="Tầng C">Tầng C</option>
+            <option value="Ngoài trời">Ngoài trời</option>
+          </select>
+        </div>
+        <button class="nut nut--chinh" id="btnLuuNhanVien" type="submit" style="min-width:168px;">LƯU NHÂN VIÊN</button>
+        <button class="nut nut--vien" id="btnHuyNhanVien" type="button" style="min-width:120px;">HỦY</button>
+      </div>
+    </form>
+  </div>
+</section>
+
+<section class="ql-khung">
+  <div class="ql-khung-than">
+    <h2 class="ql-khung-tieu-de" style="margin-bottom:14px;">DANH SÁCH NHÂN VIÊN VÀ PHÂN CÔNG THEO TẦNG</h2>
+    <div class="ql-bang-bao">
+      <table class="ql-bang">
+        <thead>
+          <tr>
+            <th>Mã NV</th>
+            <th>Họ tên</th>
+            <th>SĐT</th>
+            <th>Vai trò</th>
+            <th>Tầng phụ trách</th>
+            <th class="ql-can-giua">Thao tác</th>
+          </tr>
+        </thead>
+        <tbody id="bangNhanVien">
+          <tr><td colspan="6"><div class="trang-thai-rong">Đang tải danh sách nhân viên...</div></td></tr>
+        </tbody>
+      </table>
     </div>
-  </section>
-</div>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/quan_ly_nhan_vien.js') }}" defer></script>
 {% endblock %}

@@ -1,78 +1,110 @@
-{% extends "base.html" %}
-{% block title %}Quét biển số{% endblock %}
-{% block staff_title %}Quét biển số{% endblock %}
-{% block staff_content %}
-<div data-page="entry">
-  <section>
-    <h2 class="section-heading">Chế độ hoạt động camera cổng</h2>
-    <div class="mode-switch" data-scan-mode>
-      <button type="button" class="mode-btn active" data-mode="scanning">
-        <span>◎</span> ĐANG QUÉT
-      </button>
-      <button type="button" class="mode-btn" data-mode="paused">
-        <span>❚❚</span> NGỪNG QUÉT
-      </button>
-    </div>
-  </section>
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#143D7A">
+  <title>Quét biển số | Tinh Quang</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/dung_chung.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/nhan_vien_ca_truc.css') }}">
+</head>
+<body class="nv-trang">
+  <main class="nv-bao-ngoai">
+    <div class="nv-khung-dt">
+      <header class="nv-header">
+        <div class="nv-header-trai">
+          <img class="logo-nen-navy nv-logo" src="{{ url_for('static', filename='images/logo-tinh-quang.png') }}" alt="Tinh Quang">
+          <div class="nv-thong-tin">
+            <h1 class="nv-tieu-de">Quét biển số</h1>
+            <p class="nv-nguoi-dung">NV trực. {{ session.get('HoTen', 'Trần Thời An') }}</p>
+            <span class="badge badge--tang">{{ session.get('TenTang') or session.get('MaTang') or 'Tầng B' }}</span>
+          </div>
+        </div>
+        <div class="nv-header-phai">
+          <a class="nut--dang-xuat" id="btnDangXuat" href="{{ url_for('dang_xuat') }}">Đăng xuất</a>
+        </div>
+      </header>
 
-  <section style="margin-top: 14px;">
-    <div class="camera-viewport">
-      <div class="camera-pill" id="cameraStatusPill">
-        <span class="camera-pill-dot"></span>
-        <span>Tự động nhận diện và lưu</span>
-      </div>
-      <video id="cameraVideo" autoplay playsinline muted hidden></video>
-      <img id="imagePreview" alt="Ảnh biển số" hidden>
-      <canvas id="captureCanvas" hidden></canvas>
-      <div class="camera-placeholder" id="cameraPlaceholder">
-        <p style="margin:0 0 6px;font-weight:700;color:#ffffff;">Camera cổng đang sẵn sàng</p>
-        <p style="margin:0;">Bật camera trực tiếp hoặc chọn ảnh biển số để nhận diện.</p>
+      <nav class="nv-tab-bar">
+        <a class="nv-tab nv-tab--dang-chon" href="{{ url_for('trang_quet_bien_so') }}">Xe vào</a>
+        <a class="nv-tab" href="{{ url_for('trang_xe_ra') }}">Xe ra</a>
+        <a class="nv-tab" href="{{ url_for('trang_tim_kiem_xe') }}">Tìm xe</a>
+      </nav>
+
+      <div class="nv-noi-dung">
+        <section>
+          <h2 class="nv-muc-tieu-de">Chế độ hoạt động camera cổng</h2>
+          <div class="nv-che-do-quet">
+            <button type="button" class="nv-nut-quet nv-nut-quet--dang-bat" id="btnDangQuet">◎ ĐANG QUÉT</button>
+            <button type="button" class="nv-nut-quet" id="btnNgungQuet">❚❚ NGỪNG QUÉT</button>
+          </div>
+        </section>
+
+        <section>
+          <div class="nv-khung-camera" id="khungAnhBienSo">
+            <div class="nv-nhan-camera" id="trangThaiKhoaQuet">
+              <span class="nv-cham-camera"></span>
+              <span>Tự động nhận diện và lưu</span>
+            </div>
+            <video id="cameraVideo" autoplay playsinline muted hidden></video>
+            <img id="anhXemTruoc" alt="Ảnh biển số" hidden>
+            <canvas id="khungChupCanvas" hidden></canvas>
+            <div class="nv-camera-cho" id="cameraCho">
+              <p style="margin:0 0 6px;font-weight:700;color:#ffffff;">Camera cổng đang sẵn sàng</p>
+              <p style="margin:0;">Bật camera trực tiếp hoặc chọn ảnh biển số để hệ thống tự nhận diện và lưu.</p>
+            </div>
+          </div>
+          <div class="nv-dieu-khien-camera">
+            <button class="nut nut--vien" type="button" id="btnBatCamera">Bật camera</button>
+            <button class="nut nut--vien" type="button" id="btnChupAnh" disabled>Chụp ảnh</button>
+            <label class="nut nut--xanh-nhat" style="cursor:pointer;">
+              Tải ảnh
+              <input id="inputAnhBienSo" type="file" accept="image/*" hidden>
+            </label>
+          </div>
+        </section>
+
+        <section>
+          <h2 class="nv-muc-tieu-de">Loại phương tiện</h2>
+          <div class="nv-luoi-loai-xe">
+            <button type="button" class="nv-the-loai-xe" data-loai-xe="O_TO">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 11l1.5-4.5h11L19 11v7h-2v-2H7v2H5v-7zm2.5 2a1.5 1.5 0 100 3 1.5 1.5 0 000-3zm9 0a1.5 1.5 0 100 3 1.5 1.5 0 000-3z"/></svg>
+              <span>Ô tô</span>
+            </button>
+            <button type="button" class="nv-the-loai-xe nv-the-loai-xe--dang-chon" data-loai-xe="XE_MAY">
+              <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/><path d="M12 15h-2l2-5h3l2 4h-2l-1-2h-1l-1 3zM9 10h3v2H9z"/></svg>
+              <span>Xe máy</span>
+            </button>
+            <button type="button" class="nv-the-loai-xe" data-loai-xe="XE_DIEN">
+              <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/><path d="M13 6h3v2h-2l2 6h-2l-1.5-4H9v4H7V8h5l1-2z"/></svg>
+              <span>Xe điện</span>
+            </button>
+          </div>
+        </section>
+
+        <section class="nv-the-ket-qua">
+          <div class="nv-ket-qua-dau">
+            <span>Biển số vừa ghi nhận</span>
+            <div class="nv-nhom-xac-nhan">
+              <button type="button" class="nv-nut-phien" id="btnXacNhanVao">XÁC NHẬN: XE VÀO</button>
+              <button type="button" class="nv-nut-phien nv-nut-phien--ra" id="btnXacNhanRa">XE RA</button>
+            </div>
+          </div>
+          <input class="nv-o-bien-so" id="txtBienSoGhiNhan" value="63-B9 999.99" placeholder="63-B9 999.99" readonly>
+          <p class="nv-thong-bao-phien" id="khungThongBaoPhien">Đã tự động lưu lượt vào</p>
+          <div class="nv-dong-thoi-gian">
+            <span>Thời gian ghi nhận:</span>
+            <strong id="txtThoiGianGhiNhan">--/--/---- · --:--</strong>
+          </div>
+        </section>
       </div>
     </div>
-    <div class="camera-controls">
-      <button class="btn btn-outline-navy" type="button" data-camera-start>Bật camera</button>
-      <button class="btn btn-outline-navy" type="button" data-camera-capture disabled>Chụp ảnh</button>
-      <label class="btn btn-soft-navy" style="cursor:pointer;">
-        Tải ảnh
-        <input id="plateImage" type="file" accept="image/*" hidden>
-      </label>
-      <button class="btn btn-navy" type="button" data-scan disabled>Quét AI</button>
-    </div>
-  </section>
+  </main>
 
-  <form id="entryForm" style="margin-top: 16px; display:flex; flex-direction:column; gap:16px;">
-    <section>
-      <h2 class="section-heading">Loại phương tiện</h2>
-      <input type="hidden" id="entryVehicleType" name="LoaiXe" value="XE_MAY">
-      <div class="vehicle-type-grid" data-vehicle-selector>
-        <button type="button" class="vehicle-card" data-vehicle-value="O_TO">
-          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 11l1.5-4.5h11L19 11v7h-2v-2H7v2H5v-7zm2.5 2a1.5 1.5 0 100 3 1.5 1.5 0 000-3zm9 0a1.5 1.5 0 100 3 1.5 1.5 0 000-3z"/></svg>
-          <span>Ô tô</span>
-        </button>
-        <button type="button" class="vehicle-card active" data-vehicle-value="XE_MAY">
-          <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/><path d="M12 15h-2l2-5h3l2 4h-2l-1-2h-1l-1 3zM9 10h3v2H9z"/></svg>
-          <span>Xe máy</span>
-        </button>
-        <button type="button" class="vehicle-card" data-vehicle-value="XE_DIEN">
-          <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/><path d="M13 6h3v2h-2l2 6h-2l-1.5-4H9v4H7V8h5l1-2z"/></svg>
-          <span>Xe điện</span>
-        </button>
-      </div>
-    </section>
-
-    <section class="plate-result-card">
-      <div class="plate-result-top">
-        <span>Biển số vừa ghi nhận</span>
-        <span class="confirm-pill">XÁC NHẬN: XE VÀO</span>
-      </div>
-      <input class="plate-big-input" id="entryPlate" name="BienSo" placeholder="63-B9 999.99" value="63-B9 999.99" required>
-      <p class="plate-status-text" id="recognitionResult">Đã tự động lưu lượt vào</p>
-      <input type="hidden" id="entryTime" name="ThoiGianVao">
-      <div class="plate-time-row">
-        <span>Thời gian ghi nhận:</span>
-        <strong id="entryTimeDisplay">--/--/---- · --:--</strong>
-      </div>
-    </section>
-  </form>
-</div>
-{% endblock %}
+  <div class="vung-toast" id="vungToast" aria-live="polite"></div>
+  <script src="{{ url_for('static', filename='js/quet_bien_so.js') }}" defer></script>
+</body>
+</html>

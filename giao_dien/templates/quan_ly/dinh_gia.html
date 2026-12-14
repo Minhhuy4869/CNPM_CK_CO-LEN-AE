@@ -1,33 +1,34 @@
-{% extends "base.html" %}
-{% block title %}Định giá{% endblock %}
-{% block breadcrumb %}Định giá{% endblock %}
-{% block content %}
-<div data-page="pricing">
-  <section class="panel-card">
-    <div class="panel-body">
-      <h2 class="panel-title" style="font-size:15px; margin-bottom:14px;">
-        BẢNG MỨC GIÁ ĐỖ XE THEO NGÀY (ÁP DỤNG TRONG 1 NGÀY)
-      </h2>
-      <div class="table-wrap">
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th>Mã giá</th>
-              <th>Loại xe</th>
-              <th>Đơn vị tính</th>
-              <th>Mức giá (VNĐ)</th>
-              <th class="text-center">Thao tác</th>
-            </tr>
-          </thead>
-          <tbody id="pricingRows">
-            <tr><td colspan="5"><div class="empty-state">Đang tải bảng giá...</div></td></tr>
-          </tbody>
-        </table>
-      </div>
-      <p class="pricing-helper">
-        Sửa trực tiếp ô Mức giá trên từng dòng loại xe và bấm Lưu để cập nhật.
-      </p>
+{% extends "quan_ly/base_quan_ly.html" %}
+{% block tieu_de %}Định giá{% endblock %}
+{% block tieu_de_trang %}Định giá{% endblock %}
+{% block noi_dung %}
+<section class="ql-khung">
+  <div class="ql-khung-than">
+    <h2 class="ql-khung-tieu-de" style="font-size:15px; margin-bottom:14px;">
+      BẢNG MỨC GIÁ ĐỖ XE THEO NGÀY (ÁP DỤNG TRONG 1 NGÀY)
+    </h2>
+    <div class="ql-bang-bao">
+      <table class="ql-bang">
+        <thead>
+          <tr>
+            <th>Mã giá</th>
+            <th>Loại xe</th>
+            <th>Đơn vị tính</th>
+            <th>Mức giá (VNĐ)</th>
+            <th class="ql-can-giua">Thao tác</th>
+          </tr>
+        </thead>
+        <tbody id="bangDonGia">
+          <tr><td colspan="5"><div class="trang-thai-rong">Đang tải bảng giá...</div></td></tr>
+        </tbody>
+      </table>
     </div>
-  </section>
-</div>
+    <p class="ql-ghi-chu-gia">
+      Sửa trực tiếp ô Mức giá trên từng dòng loại xe và bấm Lưu để cập nhật.
+    </p>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/dinh_gia.js') }}" defer></script>
 {% endblock %}

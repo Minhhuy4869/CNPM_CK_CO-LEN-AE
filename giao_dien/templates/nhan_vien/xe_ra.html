@@ -1,47 +1,56 @@
-{% extends "base.html" %}
-{% block title %}Xác nhận xe ra{% endblock %}
-{% block staff_title %}Xác nhận xe ra{% endblock %}
-{% block staff_content %}
-<div data-page="exit" style="display:flex; flex-direction:column; gap:14px;">
-  <form id="exitLookupForm" class="search-box-card">
-    <h2 class="section-heading" style="margin:0;">Tra cứu lượt xe ra</h2>
-    <div class="field-group">
-      <label class="field-label" for="exitPlate">Biển số xe</label>
-      <input class="form-control" id="exitPlate" name="BienSo" placeholder="VD: 59P2-123.45" required>
-    </div>
-    <div class="field-group">
-      <label class="field-label" for="exitTime">Thời gian ra</label>
-      <input class="form-control" id="exitTime" name="ThoiGianRa" type="datetime-local">
-    </div>
-    <button class="btn btn-navy" type="submit" style="width:100%;">TRA CỨU XE RA</button>
-  </form>
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#143D7A">
+  <title>Xác nhận xe ra | Tinh Quang</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/dung_chung.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/nhan_vien_ca_truc.css') }}">
+</head>
+<body class="nv-trang">
+  <main class="nv-bao-ngoai">
+    <div class="nv-khung-dt">
+      <header class="nv-header">
+        <div class="nv-header-trai">
+          <img class="logo-nen-navy nv-logo" src="{{ url_for('static', filename='images/logo-tinh-quang.png') }}" alt="Tinh Quang">
+          <div class="nv-thong-tin">
+            <h1 class="nv-tieu-de">Xác nhận xe ra</h1>
+            <p class="nv-nguoi-dung">NV trực. {{ session.get('HoTen', 'Trần Thời An') }}</p>
+            <span class="badge badge--tang">{{ session.get('TenTang') or session.get('MaTang') or 'Tầng B' }}</span>
+          </div>
+        </div>
+        <div class="nv-header-phai">
+          <a class="nut--dang-xuat" id="btnDangXuat" href="{{ url_for('dang_xuat') }}">Đăng xuất</a>
+        </div>
+      </header>
 
-  <div id="exitSummary" class="exit-summary-box" hidden></div>
+      <nav class="nv-tab-bar">
+        <a class="nv-tab" href="{{ url_for('trang_quet_bien_so') }}">Xe vào</a>
+        <a class="nv-tab nv-tab--dang-chon" href="{{ url_for('trang_xe_ra') }}">Xe ra</a>
+        <a class="nv-tab" href="{{ url_for('trang_tim_kiem_xe') }}">Tìm xe</a>
+      </nav>
 
-  <form id="exitConfirmForm" class="plate-result-card">
-    <div class="plate-result-top">
-      <span>Thông tin thanh toán</span>
-      <span class="confirm-pill">XÁC NHẬN: XE RA</span>
+      <div class="nv-noi-dung">
+        <div class="nv-hop-tim">
+          <div class="nhom-truong">
+            <label class="nhan-truong" for="txtBienSoGhiNhan">Biển số xe ra</label>
+            <input class="nv-o-bien-so" id="txtBienSoGhiNhan" placeholder="51H-123.45" value="51H-123.45">
+          </div>
+          <p class="nv-thong-bao-phien" id="khungThongBaoPhien">Nhập hoặc quét biển số rồi bấm xác nhận xe ra.</p>
+          <div style="display:flex; gap:8px;">
+            <button class="nut nut--chinh" id="btnXacNhanRa" type="button" style="flex:1;">XÁC NHẬN XE RA</button>
+            <button class="nut nut--vien" id="btnThanhToanQuaNgay" type="button">Thu phí qua ngày</button>
+          </div>
+        </div>
+      </div>
     </div>
-    <input type="hidden" id="exitTurnId" name="MaLG">
-    <input type="hidden" id="confirmExitTime" name="ThoiGianRa">
-    <div class="field-group">
-      <label class="field-label" for="confirmPlate">Biển số xác nhận</label>
-      <input class="plate-big-input" id="confirmPlate" name="BienSo" placeholder="59P2-123.45" required>
-    </div>
-    <div class="field-group">
-      <label class="field-label" for="exitVehicleType">Loại phương tiện</label>
-      <select class="form-control" id="exitVehicleType" name="LoaiXe">
-        <option value="XE_MAY">Xe máy</option>
-        <option value="O_TO">Ô tô</option>
-        <option value="XE_DIEN">Xe điện</option>
-      </select>
-    </div>
-    <div class="field-group">
-      <label class="field-label" for="exitAmount">Số tiền thu (VNĐ)</label>
-      <input class="form-control" id="exitAmount" name="SoTienThu" type="number" min="0" step="1000" placeholder="5000" required>
-    </div>
-    <button class="btn btn-navy" type="submit" style="width:100%; height:42px;">HOÀN TẤT XE RA</button>
-  </form>
-</div>
-{% endblock %}
+  </main>
+
+  <div class="vung-toast" id="vungToast" aria-live="polite"></div>
+  <script src="{{ url_for('static', filename='js/quet_bien_so.js') }}" defer></script>
+</body>
+</html>

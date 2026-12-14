@@ -1,62 +1,129 @@
-{% extends "base.html" %}
-{% block title %}Đăng nhập{% endblock %}
-{% block auth_content %}
-<section class="login-card">
-  <div class="login-header">
-    <img class="login-logo" src="{{ url_for('static', filename='images/logo-tinh-quang.png') }}" alt="Tinh Quang">
-    <h1 class="login-title">QUẢN LÝ BÃI XE CÔNG TY TINH QUANG</h1>
-    <p class="login-subtitle">Sẵn sàng cho ca trực. Hãy đăng nhập để bắt đầu!</p>
-  </div>
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#143D7A">
+  <title>Đăng nhập | Tinh Quang</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/dung_chung.css') }}">
+</head>
+<body class="trang-dang-nhap">
+  <section class="the-dang-nhap">
+    <div class="dn-dau">
+      <img class="logo-nen-navy dn-logo" src="{{ url_for('static', filename='images/logo-tinh-quang.png') }}" alt="Tinh Quang">
+      <h1 class="dn-tieu-de">QUẢN LÝ BÃI XE CÔNG TY TINH QUANG</h1>
+      <p class="dn-mo-ta">Sẵn sàng cho ca trực. Hãy đăng nhập để bắt đầu!</p>
+    </div>
 
-  <form id="loginForm" class="login-form">
-    <div class="field-group">
-      <label class="field-label" for="TaiKhoan">Tên đăng nhập</label>
-      <div class="input-with-icon">
-        <svg class="input-icon-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-6 8-6s8 2 8 6"/>
-        </svg>
-        <input class="login-input" id="TaiKhoan" name="TaiKhoan" autocomplete="username" placeholder="TranThoiAnNV" required>
+    <form id="formDangNhap" class="dn-form">
+      <div class="nhom-truong">
+        <label class="nhan-truong" for="taiKhoan">Tên đăng nhập</label>
+        <div class="dn-o-icon">
+          <svg class="dn-icon-trai" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-6 8-6s8 2 8 6"/>
+          </svg>
+          <input class="dn-input" id="taiKhoan" name="TaiKhoan" autocomplete="username" placeholder="TranThoiAnNV" required>
+        </div>
+      </div>
+
+      <div class="nhom-truong">
+        <label class="nhan-truong" for="matKhau">Mật khẩu</label>
+        <div class="dn-o-icon">
+          <svg class="dn-icon-trai" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>
+          </svg>
+          <input class="dn-input" id="matKhau" name="MatKhau" type="password" autocomplete="current-password" placeholder="••••••••••••" required>
+          <button class="dn-hien-mk" type="button" id="btnHienMatKhau" aria-label="Hiện mật khẩu">Hiện</button>
+        </div>
+      </div>
+
+      <div class="nhom-truong">
+        <span class="nhan-truong">Vai trò đăng nhập</span>
+        <input type="hidden" id="vaiTroDangChon" name="VaiTro" value="NHAN_VIEN">
+        <div class="dn-vai-tro-luoi">
+          <button type="button" class="dn-nut-vai-tro dang-chon" data-vai-tro="NHAN_VIEN">Nhân viên</button>
+          <button type="button" class="dn-nut-vai-tro" data-vai-tro="QUAN_LY">Quản lý</button>
+        </div>
+      </div>
+
+      <p id="thongBaoDangNhap" class="dn-thong-bao" hidden></p>
+
+      <button class="dn-nut-gui" id="btnDangNhap" type="submit">Đăng nhập</button>
+    </form>
+
+    <div class="dn-hop-luu-y">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="9"/><path d="M12 16v-4m0-4h.01"/>
+      </svg>
+      <div>
+        <strong>Sử dụng tài khoản được cấp</strong>
+        <p>Chưa có tài khoản hoặc không đăng nhập được? Liên hệ quản lý để được hỗ trợ.</p>
       </div>
     </div>
 
-    <div class="field-group">
-      <label class="field-label" for="MatKhau">Mật khẩu</label>
-      <div class="input-with-icon">
-        <svg class="input-icon-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>
-        </svg>
-        <input class="login-input" id="MatKhau" name="MatKhau" type="password" autocomplete="current-password" placeholder="••••••••••••" required>
-        <button class="password-toggle" type="button" data-password-toggle aria-label="Hiện mật khẩu">Hiện</button>
-      </div>
+    <div class="dn-bao-mat">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M12 3l7 4v5c0 5-3.5 8-7 9-3.5-1-7-4-7-9V7l7-4z"/>
+      </svg>
+      <span>Không chia sẻ tài khoản và mật khẩu.</span>
     </div>
+  </section>
 
-    <div class="field-group">
-      <span class="field-label">Vai trò đăng nhập</span>
-      <input type="hidden" id="VaiTro" name="VaiTro" value="NHAN_VIEN">
-      <div class="role-toggle-grid" data-role-toggle>
-        <button type="button" class="role-btn active" data-role-value="NHAN_VIEN">Nhân viên</button>
-        <button type="button" class="role-btn" data-role-value="QUAN_LY">Quản lý</button>
-      </div>
-    </div>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      const form = document.getElementById("formDangNhap");
+      const vaiTroInput = document.getElementById("vaiTroDangChon");
+      const thongBao = document.getElementById("thongBaoDangNhap");
+      const btnSubmit = document.getElementById("btnDangNhap");
+      const matKhauInput = document.getElementById("matKhau");
+      const btnHienMk = document.getElementById("btnHienMatKhau");
 
-    <button class="login-submit" type="submit">Đăng nhập</button>
-  </form>
+      btnHienMk?.addEventListener("click", () => {
+        const an = matKhauInput.type === "password";
+        matKhauInput.type = an ? "text" : "password";
+        btnHienMk.textContent = an ? "Ẩn" : "Hiện";
+      });
 
-  <div class="login-info-box">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-      <circle cx="12" cy="12" r="9"/><path d="M12 16v-4m0-4h.01"/>
-    </svg>
-    <div>
-      <strong>Sử dụng tài khoản được cấp</strong>
-      <p>Chưa có tài khoản hoặc không đăng nhập được? Liên hệ quản lý để được hỗ trợ.</p>
-    </div>
-  </div>
+      document.querySelectorAll("[data-vai-tro]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll("[data-vai-tro]").forEach((b) => b.classList.remove("dang-chon"));
+          btn.classList.add("dang-chon");
+          vaiTroInput.value = btn.dataset.vaiTro;
+        });
+      });
 
-  <div class="login-security-note">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-      <path d="M12 3l7 4v5c0 5-3.5 8-7 9-3.5-1-7-4-7-9V7l7-4z"/>
-    </svg>
-    <span>Không chia sẻ tài khoản và mật khẩu.</span>
-  </div>
-</section>
-{% endblock %}
+      form?.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        thongBao.hidden = true;
+        btnSubmit.disabled = true;
+        btnSubmit.textContent = "Đang đăng nhập...";
+        try {
+          const res = await fetch("/api/dang-nhap", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              TaiKhoan: document.getElementById("taiKhoan").value.trim(),
+              MatKhau: matKhauInput.value,
+              VaiTro: vaiTroInput.value
+            })
+          });
+          const data = await res.json();
+          if (!res.ok || data.thanh_cong === false) {
+            throw new Error(data.thong_bao || data.message || "Tài khoản hoặc mật khẩu không chính xác.");
+          }
+          window.location.assign("/");
+        } catch (err) {
+          thongBao.textContent = err.message || "Không thể đăng nhập.";
+          thongBao.hidden = false;
+        } finally {
+          btnSubmit.disabled = false;
+          btnSubmit.textContent = "Đăng nhập";
+        }
+      });
+    });
+  </script>
+</body>
+</html>

@@ -1,47 +1,83 @@
-{% extends "base.html" %}
-{% block title %}Tìm kiếm xe{% endblock %}
-{% block staff_title %}Tìm kiếm xe{% endblock %}
-{% block staff_content %}
-<div data-page="search" style="display:flex; flex-direction:column; gap:14px;">
-  <form id="vehicleSearchForm" class="search-box-card">
-    <div class="field-group">
-      <label class="field-label" for="searchPlate">Biển số xe</label>
-      <input class="form-control" id="searchPlate" name="BienSo" placeholder="VD: 51H" value="51H">
-    </div>
-    <div class="field-group">
-      <label class="field-label" for="searchArea">Khu vực nhớ (tùy chọn)</label>
-      <div class="search-row-inline">
-        <select class="form-control" id="searchArea" name="MaKV">
-          <option value="">Tất cả khu vực</option>
-        </select>
-        <button class="btn btn-navy" type="submit">TÌM KIẾM</button>
-      </div>
-    </div>
-  </form>
-
-  <section>
-    <h2 class="section-heading" style="color:var(--navy-dark);">Khu thỏa mãn</h2>
-    <div class="matched-zone-card">
-      <div class="matched-zone-head">
-        <strong id="matchedZoneTitle">Khu B1 (Tầng B)</strong>
-        <span class="count-pill" id="searchSummary">0 xe khớp</span>
-      </div>
-
-      <div class="match-list" id="vehicleResults">
-        <div class="empty-state">Nhập biển số và bấm TÌM KIẾM.</div>
-      </div>
-
-      <div class="lane-map-wrap" id="laneMapWrap" hidden>
-        <div class="lane-pins" id="lanePins"></div>
-        <div class="lane-box" id="laneBox"></div>
-        <div class="lane-labels">
-          <span>Đầu khu</span>
-          <span>Cuối khu</span>
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#143D7A">
+  <title>Tìm kiếm xe | Tinh Quang</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/dung_chung.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/nhan_vien_ca_truc.css') }}">
+</head>
+<body class="nv-trang">
+  <main class="nv-bao-ngoai">
+    <div class="nv-khung-dt">
+      <header class="nv-header">
+        <div class="nv-header-trai">
+          <img class="logo-nen-navy nv-logo" src="{{ url_for('static', filename='images/logo-tinh-quang.png') }}" alt="Tinh Quang">
+          <div class="nv-thong-tin">
+            <h1 class="nv-tieu-de">Tìm kiếm xe</h1>
+            <p class="nv-nguoi-dung">
+              {{ 'NV trực.' if session.get('VaiTro') == 'NHAN_VIEN_TRUC' else 'NV tuần.' }} {{ session.get('HoTen', 'Phạm Hoài Bảo') }}
+            </p>
+            <span class="badge badge--tang">{{ session.get('TenTang') or session.get('MaTang') or 'Tầng B' }}</span>
+          </div>
         </div>
+        <div class="nv-header-phai">
+          <a class="nut--dang-xuat" id="btnDangXuat" href="{{ url_for('dang_xuat') }}">Đăng xuất</a>
+        </div>
+      </header>
+
+      <div class="nv-noi-dung">
+        <form id="formTimKiemXe" class="nv-hop-tim">
+          <div class="nhom-truong">
+            <label class="nhan-truong" for="txtBienSoTimKiem">Biển số xe</label>
+            <input class="o-nhap" id="txtBienSoTimKiem" name="BienSo" placeholder="VD: 51H" value="51H">
+          </div>
+          <div class="nhom-truong">
+            <label class="nhan-truong" for="selKhuVucNho">Khu vực nhớ (tùy chọn)</label>
+            <div class="nv-hang-tim">
+              <select class="o-chon" id="selKhuVucNho" name="MaKV">
+                <option value="">Tất cả khu vực</option>
+              </select>
+              <button class="nut nut--chinh" id="btnTimKiem" type="submit">TÌM KIẾM</button>
+            </div>
+          </div>
+        </form>
+
+        <section>
+          <h2 class="nv-muc-tieu-de" style="color:var(--navy-dark);">Khu thỏa mãn</h2>
+          <div class="nv-the-khu-khop">
+            <div class="nv-khu-khop-dau">
+              <strong id="tieuDeKhuKhop">Khu B1 (Tầng B)</strong>
+              <span class="badge badge--tang" id="soXeKhop">0 xe khớp</span>
+            </div>
+
+            <div class="nv-danh-sach-khop" id="danhSachXeKhop">
+              <div class="trang-thai-rong">Nhập biển số và bấm TÌM KIẾM.</div>
+            </div>
+
+            <div class="nv-thanh-vi-tri-bao" id="thanhKhuVuc" hidden>
+              <div class="nv-ghim-vi-tri" id="ghimViTri"></div>
+              <div class="nv-thanh-vi-tri" id="vachViTriHop"></div>
+              <div class="nv-nhan-dau-cuoi">
+                <span>Đầu khu</span>
+                <span>Cuối khu</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <a class="nv-nut-quay-lai" id="btnQuayLaiChonViTri" href="{{ url_for('trang_chon_vi_tri') }}">
+          QUAY LẠI CHỌN VỊ TRÍ ĐỖ
+        </a>
       </div>
     </div>
-  </section>
+  </main>
 
-  <a class="btn-back-assign" href="{{ url_for('trang_chon_vi_tri') }}">QUAY LẠI CHỌN VỊ TRÍ ĐỖ</a>
-</div>
-{% endblock %}
+  <div class="vung-toast" id="vungToast" aria-live="polite"></div>
+  <script src="{{ url_for('static', filename='js/tim_kiem_xe.js') }}" defer></script>
+</body>
+</html>
