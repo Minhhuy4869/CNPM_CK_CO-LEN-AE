@@ -270,6 +270,11 @@ def api_dinh_gia():
 @app.route("/api/quan-ly/bao-cao", methods=["GET"])
 def api_bao_cao():
     bo_loc = request.args.to_dict()
+    bo_loc["LoaiXe"] = request.args.get("loai_xe") or ""
+    bo_loc["MaKV"] = request.args.get("ma_kv") or ""
+    bo_loc["TenKV"] = request.args.get("khu_vuc") or ""
+    if request.args.get("tuan") or request.args.get("tuan_luu_luong"):
+        bo_loc["ky"] = "TUAN"
     return jsonify(
         {
             "doanh_thu": tong_hop_doanh_thu(bo_loc),

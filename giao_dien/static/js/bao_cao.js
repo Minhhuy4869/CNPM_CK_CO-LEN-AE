@@ -42,7 +42,11 @@ document.addEventListener("DOMContentLoaded", () => {
     elThang.textContent = dinhDangTien(rev.tong_doanh_thu_thang ?? 19780000);
 
     // Biểu đồ đường
-    const series = rev.theo_ngay || [
+    const rawSeries = rev.theo_ngay || rev.bieu_do_duong;
+    const series = Array.isArray(rawSeries) ? rawSeries.map((d) => ({
+      label: d.label ?? d.ngay,
+      value: d.value ?? d.doanh_thu
+    })) : [
       { label: "07/12", value: 490 },
       { label: "08/12", value: 560 },
       { label: "09/12", value: 480 },
@@ -89,7 +93,10 @@ document.addEventListener("DOMContentLoaded", () => {
     `;
 
     // Biểu đồ tròn tỷ trọng
-    const items = rev.danh_sach || [];
+    const rawItems = rev.danh_sach || rev.bieu_do_tron;
+    const items = Array.isArray(rawItems)
+      ? rawItems
+      : Object.entries(rawItems || {}).map(([LoaiXe, DoanhThu]) => ({ LoaiXe, DoanhThu }));
     const mau = ["#2563eb", "#0d9488", "#f59e0b"];
     const mauChu = ["#1e3a8a", "#0f766e", "#b45309"];
     const tong = items.reduce((s, x) => s + (Number(x.DoanhThu ?? x.doanh_thu) || 0), 0) || 1;
@@ -123,10 +130,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function veBieuDoLuuLuong(data) {
     const traf = data || {};
-    elLuotVao.textContent = `${dinhDangSo(traf.xe_vao ?? 1840)} lượt`;
-    elLuotRa.textContent = `${dinhDangSo(traf.xe_ra ?? 1792)} lượt`;
+    elLuotVao.textContent = `${dinhDangSo(traf.xe_vao ?? traf.tong_xe_vao ?? 1840)} lượt`;
+    elLuotRa.textContent = `${dinhDangSo(traf.xe_ra ?? traf.tong_xe_ra ?? 1792)} lượt`;
 
-    const slots = traf.theo_khung_gio || [
+    const rawSlots = traf.theo_khung_gio;
+    const slots = Array.isArray(rawSlots) ? rawSlots : rawSlots
+      ? Object.entries(rawSlots).map(([khung_gio, values]) => ({ khung_gio, ...values }))
+      : [
       { khung_gio: "06h-09h", xe_vao: 320, xe_ra: 160 },
       { khung_gio: "09h-12h", xe_vao: 270, xe_ra: 288 },
       { khung_gio: "12h-17h", xe_vao: 360, xe_ra: 248 },
@@ -134,7 +144,10 @@ document.addEventListener("DOMContentLoaded", () => {
     ];
     const w = 520, h = 235, padL = 40, padR = 16, padT = 16, padB = 30;
     const plotW = w - padL - padR, plotH = h - padT - padB;
-    const maxVal = Math.max(400, ...slots.flatMap((s) => [Number(s.xe_vao) || 0, Number(s.xe_ra) || 0]));
+    const maxVal = Math.max(400, ...slots.reduce((values, s) => {
+      values.push(Number(s.xe_vao) || 0, Number(s.xe_ra) || 0);
+      return values;
+    }, []));
     const nhomW = plotW / Math.max(1, slots.length);
 
     const luoi = [0, Math.round(maxVal / 2), maxVal].map((val) => {
@@ -165,9 +178,9 @@ document.addEventListener("DOMContentLoaded", () => {
     const dsKV = traf.theo_khu_vuc || traf.danh_sach || [];
     elBangKhuVuc.innerHTML = dsKV.length ? dsKV.map((row) => `
       <tr>
-        <td><strong>${esc(row.KhuVuc ?? row.khu_vuc ?? row.TenTang ?? row.LoaiXe)}</strong></td>
-        <td class="ql-can-giua"><strong>${dinhDangSo(row.LuotVao ?? row.xe_vao)}</strong></td>
-        <td class="ql-can-giua"><strong>${dinhDangSo(row.LuotRa ?? row.xe_ra)}</strong></td>
+        <td><strong>${esc(row.KhuVuc ?? row.khu_vuc ?? row.TenKV ?? row.TenTang ?? row.LoaiXe)}</strong></td>
+        <td class="ql-can-giua"><strong>${dinhDangSo(row.LuotVao ?? row.luot_vao ?? row.xe_vao)}</strong></td>
+        <td class="ql-can-giua"><strong>${dinhDangSo(row.LuotRa ?? row.luot_ra ?? row.xe_ra)}</strong></td>
       </tr>
     `).join("") : '<tr><td colspan="3"><div class="trang-thai-rong">Không có dữ liệu.</div></td></tr>';
   }
@@ -178,6 +191,8 @@ document.addEventListener("DOMContentLoaded", () => {
     const loaiXe = document.getElementById("selLoaiXeDoanhThu")?.value;
     const khuVuc = document.getElementById("selKhuVucLuuLuong")?.value;
     if (tuan) params.set("tuan", tuan);
+    const tuanLuuLuong = document.getElementById("selTuanLuuLuong")?.value;
+    if (tuanLuuLuong) params.set("tuan_luu_luong", tuanLuuLuong);
     if (loaiXe) params.set("loai_xe", loaiXe);
     if (khuVuc) params.set("khu_vuc", khuVuc);
 
