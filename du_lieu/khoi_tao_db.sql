@@ -87,13 +87,13 @@ INSERT INTO "Tang" ("MaTang", "TenTang", "TrangThai") VALUES
 ON CONFLICT ("MaTang") DO NOTHING;
 
 INSERT INTO "KhuVuc" ("MaKV", "MaTang", "TenKV", "SucChua", "SoLuongHienTai", "TrangThai") VALUES
-    ('A-01', 'TA', 'Khu A1', 12, 1, 'CON_CHO'),
+    ('A-01', 'TA', 'Khu A1', 12, 0, 'CON_CHO'),
     ('A-02', 'TA', 'Khu A2', 12, 0, 'CON_CHO'),
     ('A-03', 'TA', 'Khu A3', 12, 0, 'CON_CHO'),
     ('A-04', 'TA', 'Khu A4', 12, 0, 'CON_CHO'),
-    ('B-01', 'TB', 'Khu B1', 50, 3, 'CON_CHO'),
+    ('B-01', 'TB', 'Khu B1', 50, 0, 'CON_CHO'),
     ('B-02', 'TB', 'Khu B2', 40, 0, 'CON_CHO'),
-    ('B-03', 'TB', 'Khu B3', 30, 30, 'DAY'),
+    ('B-03', 'TB', 'Khu B3', 30, 0, 'CON_CHO'),
     ('B-04', 'TB', 'Khu B4', 35, 0, 'CON_CHO'),
     ('B-05', 'TB', 'Khu B5', 45, 0, 'CON_CHO'),
     ('B-06', 'TB', 'Khu B6', 20, 0, 'DONG_CUA'),
@@ -137,17 +137,3 @@ INSERT INTO "DonGia" ("MaDG", "LoaiXe", "DonViTinh", "MucGia", "NgayApDung") VAL
     ('DG_XM',  'XE_MAY',  '1 ngày',  5000, '2026-01-01'),
     ('DG_XDD', 'XE_DIEN', '1 ngày',  3000, '2026-01-01')
 ON CONFLICT ("MaDG") DO NOTHING;
-
-INSERT INTO "Xe" ("MaXe", "BienSo", "LoaiXe") VALUES
-    ('XE001', '51H-123.45',  'O_TO'),
-    ('XE002', '51H-678.90',  'O_TO'),
-    ('XE003', '51H-445.12',  'O_TO'),
-    ('XE004', '63-B9 999.99','XE_MAY')
-ON CONFLICT ("MaXe") DO NOTHING;
-
-INSERT INTO "LuotGui" ("MaLG", "MaXe", "MaKV", "MaDG", "ThuTuViTri", "SoTienThu", "ThoiGianVao", "ThoiGianRa", "TrangThai") VALUES
-    ('LG1001', 'XE001', 'B-01', 'DG_OTO', 11, 30000, CURRENT_DATE + TIME '08:00:00', NULL, 'DA_XEP_KHU'),
-    ('LG1002', 'XE002', 'B-01', 'DG_OTO',  6, 30000, CURRENT_DATE + TIME '08:25:00', NULL, 'DA_XEP_KHU'),
-    ('LG1003', 'XE003', 'B-01', 'DG_OTO', 29, 30000, CURRENT_DATE + TIME '09:10:00', NULL, 'DA_XEP_KHU'),
-    ('LG1004', 'XE004', 'A-01', 'DG_XM',   4,  5000, CURRENT_DATE + TIME '09:45:00', NULL, 'DA_XEP_KHU')
-ON CONFLICT ("MaLG") DO NOTHING;

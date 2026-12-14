@@ -1,12 +1,16 @@
 document.addEventListener("DOMContentLoaded", () => {
   const btnChonTang = document.getElementById("btnChonTang");
   const theXeVuaQuet = document.getElementById("theXeVuaQuet");
+  const bienSoXeVuaQuet = document.getElementById("bienSoXeVuaQuet");
+  const gioXeVuaQuet = document.getElementById("gioXeVuaQuet");
+  const trangThaiXeCho = document.getElementById("trangThaiXeCho");
   const txtDaChonKhu = document.getElementById("txtDaChonKhu");
   const luoiPhanKhu = document.getElementById("luoiPhanKhu");
   const btnXacNhanXepKhu = document.getElementById("btnXacNhanXepKhu");
 
   let dsKhuHienTai = [];
   let maKVDangChon = "";
+  let luotGuiDangCho = null;
 
   function esc(v) {
     return String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -36,7 +40,8 @@ document.addEventListener("DOMContentLoaded", () => {
       const laDongCua = /DONG_CUA|BAO_TRI|CLOSED/.test(trangThai);
       const dangChon = !laFull && !laDongCua && maKV === maKVDangChon;
       const sucChua = Number(khu.SucChua ?? khu.suc_chua ?? 40);
-      const conTrong = khu.ConTrong !== undefined ? Number(khu.ConTrong) : (laFull || laDongCua ? 0 : Math.round(sucChua * 0.4));
+      const soLuong = Number(khu.SoLuongHienTai ?? khu.so_luong_hien_tai ?? 0);
+      const conTrong = Number(khu.ChoTrong ?? khu.ConTrong ?? khu.con_trong ?? Math.max(0, sucChua - soLuong));
 
       let lop = "nv-the-khu";
       let nhanTT = "Còn trống";
@@ -82,6 +87,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const maTang = btnChonTang?.dataset.maTang || "";
       const url = maTang ? `/api/khu-vuc/theo-tang?MaTang=${encodeURIComponent(maTang)}` : "/api/khu-vuc/theo-tang";
       const res = await fetch(url);
+      if (!res.ok) throw new Error("Không thể tải danh sách khu vực.");
       const data = await res.json();
       dsKhuHienTai = Array.isArray(data) ? data : (data.khu_vuc || data.danh_sach || []);
       if (!maKVDangChon) {
@@ -95,9 +101,43 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
+  async function taiXeDangCho() {
+    try {
+      const res = await fetch("/api/xe-vao/khoa-quet");
+      if (!res.ok) throw new Error("Không thể tải trạng thái xe chờ.");
+      const data = await res.json();
+      luotGuiDangCho = data.xe_cho?.MaLG ? data.xe_cho : null;
+
+      if (luotGuiDangCho) {
+        theXeVuaQuet.hidden = false;
+        trangThaiXeCho.hidden = true;
+        bienSoXeVuaQuet.textContent = luotGuiDangCho.BienSo || "Không có biển số";
+        const thoiGian = luotGuiDangCho.ThoiGianVao ? new Date(luotGuiDangCho.ThoiGianVao) : null;
+        const gio = thoiGian && !Number.isNaN(thoiGian.getTime())
+          ? new Intl.DateTimeFormat("vi-VN", { hour: "2-digit", minute: "2-digit" }).format(thoiGian)
+          : "";
+        gioXeVuaQuet.textContent = gio ? `Vào ${gio}` : "";
+        btnXacNhanXepKhu.disabled = false;
+      } else {
+        theXeVuaQuet.hidden = true;
+        trangThaiXeCho.hidden = false;
+        trangThaiXeCho.textContent = "Không có xe đang chờ xếp khu.";
+        btnXacNhanXepKhu.disabled = true;
+      }
+    } catch (err) {
+      luotGuiDangCho = null;
+      theXeVuaQuet.hidden = true;
+      trangThaiXeCho.hidden = false;
+      trangThaiXeCho.textContent = "Không thể tải trạng thái xe chờ.";
+      btnXacNhanXepKhu.disabled = true;
+      hienToast(err.message || "Không thể tải trạng thái xe chờ.", "loi");
+    }
+  }
+
   async function xacNhanXepKhu() {
     if (!maKVDangChon) return hienToast("Vui lòng chọn một phân khu còn trống.", "loi");
-    const maLG = theXeVuaQuet?.dataset.maLg || "LG1001";
+    const maLG = luotGuiDangCho?.MaLG;
+    if (!maLG) return hienToast("Không có xe đang chờ xếp khu.", "loi");
     btnXacNhanXepKhu.disabled = true;
     try {
       const res = await fetch("/api/khu-vuc/chon-xe", {
@@ -109,6 +149,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (!res.ok || data.thanh_cong === false) throw new Error(data.thong_bao || "Không thể xếp khu.");
       hienToast(data.thong_bao || "Đã xác nhận vị trí đỗ xe.", "thanh-cong");
       taiDanhSachKhu();
+      taiXeDangCho();
     } catch (err) {
       hienToast(err.message || "Lỗi xác nhận vị trí.", "loi");
     } finally {
@@ -119,6 +160,7 @@ document.addEventListener("DOMContentLoaded", () => {
   btnChonTang?.addEventListener("click", taiDanhSachKhu);
   btnXacNhanXepKhu?.addEventListener("click", xacNhanXepKhu);
   taiDanhSachKhu();
+  taiXeDangCho();
 
-  window.chonViTri = { taiDanhSachKhu, chonPhanKhu, xacNhanXepKhu };
+  window.chonViTri = { taiDanhSachKhu, taiXeDangCho, chonPhanKhu, xacNhanXepKhu };
 });

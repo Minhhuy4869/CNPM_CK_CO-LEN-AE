@@ -32,11 +32,12 @@
       </header>
 
       <div class="nv-noi-dung">
-        <section class="nv-banner-xe" id="theXeVuaQuet" data-ma-lg="LG1001">
+        <section class="nv-banner-xe" id="theXeVuaQuet" hidden>
           <small>XE VỪA QUÉT THẺ</small>
-          <div class="nv-banner-bien-so">51H-123.45</div>
-          <div class="nv-banner-gio">Vào 08:00 AM</div>
+          <div class="nv-banner-bien-so" id="bienSoXeVuaQuet"></div>
+          <div class="nv-banner-gio" id="gioXeVuaQuet"></div>
         </section>
+        <div class="trang-thai-rong" id="trangThaiXeCho">Đang kiểm tra xe chờ xếp khu...</div>
 
         <section class="nv-chon-khu-dau">
           <h2>Chọn phân khu</h2>
@@ -48,7 +49,7 @@
           <div class="trang-thai-rong">Đang tải danh sách khu vực...</div>
         </div>
 
-        <button class="nut nut--chinh" id="btnXacNhanXepKhu" type="button" style="width:100%; height:44px;">
+        <button class="nut nut--chinh" id="btnXacNhanXepKhu" type="button" style="width:100%; height:44px;" disabled>
           XÁC NHẬN VỊ TRÍ ĐỖ
         </button>
       </div>
