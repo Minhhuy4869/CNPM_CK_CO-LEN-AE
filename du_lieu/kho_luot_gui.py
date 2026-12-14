@@ -94,10 +94,12 @@ def tim_luot_gui_theo_bien_so_gan_dung(tu_khoa_bien_so, ma_kv=None):
             SELECT lg."MaLG", lg."MaXe", lg."MaKV", lg."ThuTuViTri",
                    lg."ThoiGianVao", lg."TrangThai",
                    x."BienSo", x."LoaiXe",
-                   kv."TenKV", kv."MaTang"
+                   kv."TenKV", kv."MaTang", kv."SucChua",
+                   t."TenTang"
             FROM "LuotGui" lg
             JOIN "Xe" x ON lg."MaXe" = x."MaXe"
             LEFT JOIN "KhuVuc" kv ON lg."MaKV" = kv."MaKV"
+            LEFT JOIN "Tang" t ON kv."MaTang" = t."MaTang"
             WHERE x."BienSo" ILIKE %s
               AND lg."TrangThai" = %s
             ORDER BY lg."ThuTuViTri" ASC
@@ -108,10 +110,12 @@ def tim_luot_gui_theo_bien_so_gan_dung(tu_khoa_bien_so, ma_kv=None):
         SELECT lg."MaLG", lg."MaXe", lg."MaKV", lg."ThuTuViTri",
                lg."ThoiGianVao", lg."TrangThai",
                x."BienSo", x."LoaiXe",
-               kv."TenKV", kv."MaTang"
+               kv."TenKV", kv."MaTang", kv."SucChua",
+               t."TenTang"
         FROM "LuotGui" lg
         JOIN "Xe" x ON lg."MaXe" = x."MaXe"
         LEFT JOIN "KhuVuc" kv ON lg."MaKV" = kv."MaKV"
+        LEFT JOIN "Tang" t ON kv."MaTang" = t."MaTang"
         WHERE x."BienSo" ILIKE %s
           AND lg."MaKV" = %s
           AND lg."TrangThai" = %s

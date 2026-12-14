@@ -5,6 +5,7 @@ from du_lieu.ket_noi_db import thuc_thi_ghi
 from du_lieu.kho_gia_bao_cao import lay_don_gia_theo_loai
 from du_lieu.kho_khu_vuc import (
     cap_nhat_so_luong_khu,
+    lay_tat_ca_tang,
     lay_khu_vuc_theo_tang,
     lay_mot_khu_vuc,
 )
@@ -150,6 +151,15 @@ def lay_khu_vuc_de_chon(ma_tang):
         item["TrangThai"] = trang_thai_hien_tai
         item["ChoTrong"] = max(0, suc_chua - so_luong)
         ket_qua.append(item)
+    return ket_qua
+
+def lay_tat_ca_khu_vuc_de_chon():
+    ket_qua = []
+    for tang in lay_tat_ca_tang():
+        ma_tang = tang.get("MaTang")
+        for khu_vuc in lay_khu_vuc_de_chon(ma_tang):
+            khu_vuc["TenTang"] = tang.get("TenTang")
+            ket_qua.append(khu_vuc)
     return ket_qua
 
 def tinh_thu_tu_vi_tri_moi(khu_vuc):

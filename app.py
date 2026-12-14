@@ -13,6 +13,7 @@ from nghiep_vu.dieu_hanh_bai_xu_ly import (
     kiem_tra_xe_ra,
     hoan_tat_xe_ra,
     lay_khu_vuc_de_chon,
+    lay_tat_ca_khu_vuc_de_chon,
     chon_khu_cho_xe,
     tim_kiem_xe,
     don_du_lieu_cuoi_ngay,
@@ -213,6 +214,11 @@ def api_xe_ra_xac_nhan():
 def api_khu_vuc_theo_tang():
     ma_tang = request.args.get("MaTang") or session.get("MaTang")
     return jsonify(lay_khu_vuc_de_chon(ma_tang))
+
+
+@app.route("/api/khu-vuc/tat-ca", methods=["GET"])
+def api_tat_ca_khu_vuc():
+    return jsonify(lay_tat_ca_khu_vuc_de_chon())
 
 
 @app.route("/api/khu-vuc/chon-xe", methods=["POST"])

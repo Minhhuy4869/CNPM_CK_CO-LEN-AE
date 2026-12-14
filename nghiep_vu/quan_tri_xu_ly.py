@@ -46,6 +46,10 @@ def _lay_khoang_ngay_bo_loc(bo_loc):
     if bo_loc.get("tu_ngay") or bo_loc.get("den_ngay"):
         tu_ngay = _chuyen_sang_datetime(bo_loc.get("tu_ngay"), mac_dinh_tu)
         den_ngay = _chuyen_sang_datetime(bo_loc.get("den_ngay"), mac_dinh_den)
+        if bo_loc.get("tu_ngay") and len(str(bo_loc["tu_ngay"])) == 10:
+            tu_ngay = datetime(tu_ngay.year, tu_ngay.month, tu_ngay.day, 0, 0, 0)
+        if bo_loc.get("den_ngay") and len(str(bo_loc["den_ngay"])) == 10:
+            den_ngay = datetime(den_ngay.year, den_ngay.month, den_ngay.day, 23, 59, 59)
         return (tu_ngay, den_ngay)
     ky_bao_cao = bo_loc.get("ky", "THANG")
     if ky_bao_cao == "TUAN":

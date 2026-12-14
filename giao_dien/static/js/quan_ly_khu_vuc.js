@@ -124,9 +124,12 @@ document.addEventListener("DOMContentLoaded", () => {
   async function taiTongQuanTangKV() {
     try {
       const res = await fetch("/api/quan-ly/tang-khu-vuc");
+      if (!res.ok) throw new Error("Không thể tải dữ liệu tầng & khu vực.");
       const data = await res.json();
-      dsTang = data.tang || data.danh_sach_tang || [];
-      dsKhuVuc = data.khu_vuc || data.danh_sach_khu_vuc || [];
+      dsTang = Array.isArray(data) ? data : (data.tang || data.danh_sach_tang || []);
+      dsKhuVuc = Array.isArray(data)
+        ? data.flatMap((tang) => tang.DanhSachKhuVuc ?? tang.danh_sach_khu_vuc ?? [])
+        : (data.khu_vuc || data.danh_sach_khu_vuc || []);
       veGiaoDien();
     } catch (err) {
       hienToast(err.message || "Không thể tải dữ liệu tầng & khu vực.", "loi");

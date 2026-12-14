@@ -10,10 +10,51 @@ document.addEventListener("DOMContentLoaded", () => {
   const soXeKhop = document.getElementById("soXeKhop");
 
   let dsXeHienTai = [];
+  let dsKhuVuc = [];
   let viTriDangChon = 0;
 
   function esc(v) {
     return String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+
+  function layThuTuViTri(xe, idx) {
+    const giaTri = xe.ThuTuViTri ?? xe.thu_tu_vi_tri;
+    if (giaTri !== undefined && giaTri !== null && giaTri !== "") {
+      const soTrucTiep = Number(giaTri);
+      if (Number.isFinite(soTrucTiep) && soTrucTiep > 0) return soTrucTiep;
+    }
+
+    const maViTri = xe.MaViTri ?? xe.ma_vi_tri ?? xe.ViTri ?? xe.vi_tri ?? "";
+    const so = parseInt(String(maViTri).replace(/\D/g, ""), 10);
+    return Number.isFinite(so) && so > 0 ? so : (idx * 10 + 10);
+  }
+
+  function layMaViTri(xe, idx) {
+    const maCoSan = xe.MaViTri ?? xe.ma_vi_tri ?? xe.ViTri ?? xe.vi_tri;
+    if (maCoSan) return String(maCoSan).startsWith("#") ? String(maCoSan) : `#${maCoSan}`;
+    return `#${String(layThuTuViTri(xe, idx)).padStart(2, "0")}`;
+  }
+
+  function capNhatTieuDeKhu(dsXe) {
+    const xeDangChon = dsXe[viTriDangChon] || dsXe[0];
+    const khuDangChon = xeDangChon || dsKhuVuc.find(
+      (khu) => (khu.MaKV ?? khu.ma_kv) === selKhuVuc.value
+    );
+
+    if (!khuDangChon) {
+      tieuDeKhuKhop.textContent = "Tất cả khu vực";
+      return;
+    }
+
+    const maTang = khuDangChon.MaTang ?? khuDangChon.ma_tang;
+    const tenTang = khuDangChon.TenTang ?? khuDangChon.ten_tang ?? (
+      maTang === "TA" ? "Tầng A" :
+      maTang === "TB" ? "Tầng B" :
+      maTang === "TC" ? "Tầng C" :
+      maTang === "NT" ? "Ngoài trời" : ""
+    );
+    const tenKhu = khuDangChon.TenKV ?? khuDangChon.ten_kv ?? khuDangChon.MaKV ?? khuDangChon.ma_kv;
+    tieuDeKhuKhop.textContent = tenTang ? `${tenKhu} (${tenTang})` : tenKhu;
   }
 
   function veCacVachViTri(dsXe, idxDangChon) {
@@ -25,10 +66,21 @@ document.addEventListener("DOMContentLoaded", () => {
     ghimViTri.innerHTML = "";
     vachViTriHop.innerHTML = "";
 
-    dsXe.forEach((xe, idx) => {
-      const viTri = xe.ViTri ?? xe.vi_tri ?? `#${String(idx * 8 + 6).padStart(2, "0")}`;
-      const so = parseInt(String(viTri).replace(/\D/g, ""), 10) || (idx * 10 + 10);
-      const pct = Math.max(8, Math.min(92, Math.round((so / 40) * 100)));
+    const xeDangChon = dsXe[idxDangChon] || dsXe[0];
+    const maKhuDangChon = xeDangChon.MaKV ?? xeDangChon.ma_kv ?? "";
+    const dsCungKhu = dsXe
+      .map((xe, idx) => ({ xe, idx }))
+      .filter(({ xe }) => {
+        const maKV = xe.MaKV ?? xe.ma_kv ?? "";
+        return maKV && maKhuDangChon ? maKV === maKhuDangChon : xe === xeDangChon;
+      });
+    const sucChua = Number(xeDangChon.SucChua ?? xeDangChon.suc_chua ?? 40);
+
+    dsCungKhu.forEach(({ xe, idx }) => {
+      const viTri = layMaViTri(xe, idx);
+      const so = layThuTuViTri(xe, idx);
+      const mauPhanTram = sucChua > 0 ? (so / sucChua) * 100 : ((idx + 1) / dsCungKhu.length) * 100;
+      const pct = Math.max(2, Math.min(98, Math.round(mauPhanTram)));
       const chon = idx === idxDangChon;
       ghimViTri.insertAdjacentHTML(
         "beforeend",
@@ -44,16 +96,15 @@ document.addEventListener("DOMContentLoaded", () => {
   function hienThiDanhSachXe(dsXe) {
     dsXeHienTai = dsXe || [];
     soXeKhop.textContent = `${dsXeHienTai.length} xe khớp`;
+    capNhatTieuDeKhu(dsXeHienTai);
     if (!dsXeHienTai.length) {
       danhSachEl.innerHTML = '<div class="trang-thai-rong">Không tìm thấy xe phù hợp.</div>';
       thanhKhuVuc.hidden = true;
       return;
     }
-    const dau = dsXeHienTai[0];
-    tieuDeKhuKhop.textContent = `${dau.TenKV ?? dau.MaKV ?? "Khu B1"} (${dau.TenTang ?? "Tầng B"})`;
 
     danhSachEl.innerHTML = dsXeHienTai.map((xe, idx) => {
-      const viTri = xe.ViTri ?? xe.vi_tri ?? `#${String(idx * 8 + 6).padStart(2, "0")}`;
+      const viTri = layMaViTri(xe, idx);
       const lop = idx === viTriDangChon ? "nv-dong-xe-khop nv-dong-xe-khop--dang-chon" : "nv-dong-xe-khop";
       return `
         <button type="button" class="${lop}" data-chi-so="${idx}">
@@ -89,16 +140,24 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  fetch("/api/khu-vuc/theo-tang")
-    .then((r) => r.json())
+  fetch("/api/khu-vuc/tat-ca")
+    .then((r) => {
+      if (!r.ok) throw new Error("Không thể tải danh sách khu vực.");
+      return r.json();
+    })
     .then((data) => {
-      const ds = Array.isArray(data) ? data : (data.khu_vuc || []);
-      ds.forEach((k) => {
+      dsKhuVuc = Array.isArray(data) ? data : (data.khu_vuc || []);
+      dsKhuVuc.forEach((k) => {
         const ma = k.MaKV ?? k.ma_kv;
-        if (ma) selKhuVuc.insertAdjacentHTML("beforeend", `<option value="${esc(ma)}">${esc(k.TenKV ?? ma)}</option>`);
+        const tenTang = k.TenTang ?? k.ten_tang ?? "";
+        const tenKhu = k.TenKV ?? k.ten_kv ?? ma;
+        if (ma) {
+          const moTa = tenTang ? `${tenKhu} - ${tenTang}` : tenKhu;
+          selKhuVuc.insertAdjacentHTML("beforeend", `<option value="${esc(ma)}">${esc(moTa)}</option>`);
+        }
       });
     })
-    .catch(() => {});
+    .catch((err) => hienToast(err.message || "Không thể tải danh sách khu vực.", "loi"));
 
   form?.addEventListener("submit", (e) => {
     e.preventDefault();

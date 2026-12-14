@@ -101,6 +101,21 @@ INSERT INTO "KhuVuc" ("MaKV", "MaTang", "TenKV", "SucChua", "SoLuongHienTai", "T
     ('NT-01', 'NT', 'Khu Ngoài trời 1', 90, 0, 'CON_CHO')
 ON CONFLICT ("MaKV") DO NOTHING;
 
+UPDATE "Tang"
+SET "TenTang" = CASE "MaTang"
+    WHEN 'TA' THEN 'Tầng A'
+    WHEN 'TB' THEN 'Tầng B'
+    WHEN 'TC' THEN 'Tầng C'
+    WHEN 'NT' THEN 'Ngoài trời'
+END
+WHERE "MaTang" IN ('TA', 'TB', 'TC', 'NT')
+  AND "TenTang" LIKE '%?%';
+
+UPDATE "KhuVuc"
+SET "TenKV" = 'Khu Ngoài trời 1'
+WHERE "MaKV" = 'NT-01'
+  AND "TenKV" LIKE '%?%';
+
 INSERT INTO "NhanVien" ("MaNV", "HoTen", "SDT", "TaiKhoan", "MatKhau", "VaiTro") VALUES
     ('QL001', 'Trần Hoàng Hiện', '0903 456 789', 'quanly',       '123456', 'QUAN_LY'),
     ('NV001', 'Trần Thời An',    '0901 234 567', 'TranThoiAnNV', '123456', 'NHAN_VIEN_TRUC'),
