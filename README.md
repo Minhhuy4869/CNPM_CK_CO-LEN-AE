@@ -83,24 +83,37 @@ CNPM_CK_CO-LEN-AE/
 
 ## 4. Hướng dẫn cài đặt & chạy dự án
 
-### Bước 1: Tạo môi trường ảo và cài thư viện
+### Yêu cầu trước khi cài
+- **Python 3.10+** (khuyên dùng Python 3.12).
+- **PostgreSQL 16+** (chạy trên cổng mặc định `5432`).
+
+### Bước 1: Tải và cài đặt PostgreSQL
+- **Cách 1 (tải bộ cài chính thức):** tải tại https://www.postgresql.org/download/windows/ và chạy file cài đặt:
+  - Ở bước **Select Components**: giữ nguyên các mục mặc định (nên giữ **pgAdmin 4** để dễ xem bảng dữ liệu).
+  - Ở bước **Password**: nhập mật khẩu cho user `postgres` là **`123456`** (khớp mặc định với `config.py`).
+  - Ở bước **Port**: giữ mặc định **`5432`**.
+  - Ở bước cuối có thể bỏ tick *Stack Builder* cho nhanh.
+- **Cách 2 (cài nhanh bằng `winget` trên Windows):**
+  ```powershell
+  winget install PostgreSQL.PostgreSQL
+  ```
+
+### Bước 2: Tạo môi trường ảo và cài thư viện Python
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 ```
 
-### Bước 2: Cấu hình & khởi tạo cơ sở dữ liệu PostgreSQL
-1. Cài đặt và bật dịch vụ **PostgreSQL** trên cổng `5432`.
-2. Kiểm tra thông số kết nối trong `config.py` (hoặc đặt biến môi trường `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`). Mặc định:
-   - Database: `quan_ly_bai_xe`
-   - User: `postgres` · Password: `123456`
-3. Chạy script tự động tạo database, 7 bảng và dữ liệu mẫu:
+### Bước 3: Khởi tạo cơ sở dữ liệu PostgreSQL
+1. Đảm bảo dịch vụ PostgreSQL đang ở trạng thái **Running** (kiểm tra nhanh bằng `Win + R` → `services.msc`).
+2. Nếu bạn đặt mật khẩu khác `123456`, cập nhật `DB_PASSWORD` trong `config.py` (hoặc đặt biến môi trường `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`).
+3. Chạy script tự động tạo database `quan_ly_bai_xe`, 7 bảng và dữ liệu mẫu:
 ```powershell
 .\.venv\Scripts\python.exe du_lieu\khoi_tao_db.py
 ```
 
-### Bước 3: Khởi chạy ứng dụng
+### Bước 4: Khởi chạy ứng dụng
 ```powershell
 .\.venv\Scripts\python.exe app.py
 ```
@@ -125,8 +138,13 @@ Mật khẩu mặc định của tất cả tài khoản mẫu là **`123456`**:
 ## 6. Truy cập từ điện thoại (cùng mạng & khác mạng)
 
 - **Cùng mạng Wi-Fi:** dùng địa chỉ `http://<IP_LAN_máy_tính>:5000` (xem IP bằng lệnh `ipconfig`).
-- **Khác mạng (4G/5G, hỗ trợ HTTPS để bật camera trực tiếp trên điện thoại):** giữ `app.py` đang chạy, mở terminal thứ 2 chạy Cloudflare Tunnel:
-```powershell
-cloudflared tunnel --url http://localhost:5000
-```
-Sau đó mở đường dẫn `https://....trycloudflare.com` được in ra trên bất kỳ thiết bị nào.
+- **Khác mạng (4G/5G, hỗ trợ HTTPS để bật camera trực tiếp trên điện thoại):**
+  1. Cài Cloudflare Tunnel (chỉ cần làm 1 lần):
+     ```powershell
+     winget install Cloudflare.cloudflared
+     ```
+  2. Giữ `app.py` đang chạy, mở terminal thứ 2 và chạy:
+     ```powershell
+     & "C:\Program Files (x86)\cloudflared\cloudflared.exe" tunnel --url http://localhost:5000
+     ```
+  3. Mở đường dẫn `https://....trycloudflare.com` được in ra trên bất kỳ thiết bị nào.
