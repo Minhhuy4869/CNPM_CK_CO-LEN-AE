@@ -86,11 +86,17 @@ def lay_danh_sach_nv():
     return ket_qua
 
 def them_nv(du_lieu):
+    truong_bat_buoc = ("HoTen", "TaiKhoan", "MatKhau", "VaiTro")
+    if any(not du_lieu.get(truong) for truong in truong_bat_buoc):
+        return {
+            "thanh_cong": False,
+            "thong_bao": "Vui lòng nhập họ tên, tài khoản, mật khẩu và vai trò.",
+        }
     ma_nv = du_lieu.get("MaNV") or _tao_ma_quan_tri("NV")
     thong_tin_nv = {
         "MaNV": ma_nv,
         "HoTen": du_lieu["HoTen"],
-        "SDT": du_lieu.get("SDT", ""),
+        "SDT": du_lieu.get("SDT") or du_lieu.get("SoDienThoai", ""),
         "TaiKhoan": du_lieu["TaiKhoan"],
         "MatKhau": du_lieu["MatKhau"],
         "VaiTro": du_lieu["VaiTro"],
@@ -112,11 +118,16 @@ def them_nv(du_lieu):
     return {"thanh_cong": True, "thong_bao": "Them nhan vien thanh cong.", "MaNV": ma_nv}
 
 def sua_nv(ma_nv, du_lieu):
+    if any(not du_lieu.get(truong) for truong in ("HoTen", "TaiKhoan", "VaiTro")):
+        return {
+            "thanh_cong": False,
+            "thong_bao": "Vui lòng nhập họ tên, tài khoản và vai trò.",
+        }
     thong_tin_nv = {
         "HoTen": du_lieu["HoTen"],
-        "SDT": du_lieu.get("SDT", ""),
+        "SDT": du_lieu.get("SDT") or du_lieu.get("SoDienThoai", ""),
         "TaiKhoan": du_lieu["TaiKhoan"],
-        "MatKhau": du_lieu["MatKhau"],
+        "MatKhau": du_lieu.get("MatKhau") or None,
         "VaiTro": du_lieu["VaiTro"],
     }
     ok_nv = sua_nhan_vien_db(ma_nv, thong_tin_nv)
@@ -216,7 +227,7 @@ def lay_bang_gia():
 
 def luu_muc_gia(ma_dg, muc_phi):
     danh_sach_gia = lay_danh_sach_don_gia()
-    don_vi_tinh = "1 ngay"
+    don_vi_tinh = "1 ngày"
     ngay_ap_dung = datetime.now()
     for dg in danh_sach_gia:
         if dg.get("MaDG") == ma_dg:

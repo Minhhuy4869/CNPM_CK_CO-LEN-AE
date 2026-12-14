@@ -6,11 +6,10 @@
   <div class="ql-khung-dau">
     <h2 class="ql-khung-tieu-de">BÁO CÁO DOANH THU</h2>
     <div class="ql-bo-loc">
-      <select class="ql-chon-loc" id="selTuanDoanhThu" aria-label="Chọn tuần">
-        <option value="6">Tuần 6 (07/12 - 13/12)</option>
-        <option value="5">Tuần 5 (30/11 - 06/12)</option>
-        <option value="4">Tuần 4 (23/11 - 29/11)</option>
-      </select>
+      <label class="ql-nhan-ngay" for="tuNgayDoanhThu">Từ ngày</label>
+      <input class="ql-chon-loc" id="tuNgayDoanhThu" type="date" value="{{ ngay_bat_dau }}" aria-label="Ngày bắt đầu báo cáo doanh thu">
+      <label class="ql-nhan-ngay" for="denNgayDoanhThu">Đến ngày</label>
+      <input class="ql-chon-loc" id="denNgayDoanhThu" type="date" value="{{ ngay_ket_thuc }}" aria-label="Ngày kết thúc báo cáo doanh thu">
       <select class="ql-chon-loc" id="selLoaiXeDoanhThu" aria-label="Loại xe">
         <option value="">Loại xe: Tất cả</option>
         <option value="O_TO">Loại xe: Ô tô</option>
@@ -24,27 +23,23 @@
   <div class="ql-khung-than">
     <div class="ql-kpi-hang">
       <div class="ql-kpi-o">
-        <small>Tổng doanh thu tuần</small>
+        <small>Tổng doanh thu khoảng đã chọn</small>
         <strong id="tongDoanhThuTuan">—</strong>
-      </div>
-      <div class="ql-kpi-o">
-        <small>Tổng doanh thu tháng</small>
-        <strong id="tongDoanhThuThang">—</strong>
       </div>
     </div>
 
     <div class="ql-luoi-bieu-do">
       <div class="ql-the-bieu-do">
         <div class="ql-bieu-do-dau">
-          <h3>Sơ đồ đường biến động doanh thu trong tuần</h3>
-          <span class="ql-don-vi">Đơn vị: Nghìn đồng</span>
+          <h3>Biến động doanh thu theo ngày trong khoảng đã chọn</h3>
+          <span class="ql-don-vi">Đơn vị: Đồng</span>
         </div>
         <div class="ql-bieu-do-svg" id="bieuDoDoanhThuTuan"></div>
       </div>
 
       <div class="ql-the-bieu-do">
         <div class="ql-bieu-do-dau">
-          <h3>Biểu đồ tròn tỷ trọng doanh thu trong tuần theo loại xe</h3>
+          <h3>Tỷ trọng doanh thu theo loại xe trong khoảng đã chọn</h3>
         </div>
         <div class="ql-tron-bo-cuc" id="bieuDoTyTrongLoaiXe"></div>
       </div>
@@ -56,16 +51,15 @@
   <div class="ql-khung-dau">
     <h2 class="ql-khung-tieu-de">BÁO CÁO LƯU LƯỢNG XE</h2>
     <div class="ql-bo-loc">
-      <select class="ql-chon-loc" id="selTuanLuuLuong" aria-label="Chọn tuần lưu lượng">
-        <option value="6">Tuần 6 (07/12 - 13/12)</option>
-        <option value="5">Tuần 5 (30/11 - 06/12)</option>
-      </select>
+      <label class="ql-nhan-ngay" for="tuNgayLuuLuong">Từ ngày</label>
+      <input class="ql-chon-loc" id="tuNgayLuuLuong" type="date" value="{{ ngay_bat_dau }}" aria-label="Ngày bắt đầu báo cáo lưu lượng">
+      <label class="ql-nhan-ngay" for="denNgayLuuLuong">Đến ngày</label>
+      <input class="ql-chon-loc" id="denNgayLuuLuong" type="date" value="{{ ngay_ket_thuc }}" aria-label="Ngày kết thúc báo cáo lưu lượng">
       <select class="ql-chon-loc" id="selKhuVucLuuLuong" aria-label="Khu vực">
         <option value="">Khu vực: Tất cả</option>
-        <option value="Tầng A">Khu vực: Tầng A</option>
-        <option value="Tầng B">Khu vực: Tầng B</option>
-        <option value="Tầng C">Khu vực: Tầng C</option>
-        <option value="Ngoài trời">Khu vực: Ngoài trời</option>
+        {% for khu_vuc in cac_khu_vuc %}
+        <option value="{{ khu_vuc.MaKV }}">{{ khu_vuc.TenKV }}</option>
+        {% endfor %}
       </select>
       <button class="nut nut--xanh-ngoc" id="btnXuatLuuLuong" type="button">Xuất lưu lượng</button>
     </div>
@@ -75,7 +69,7 @@
     <div class="ql-luoi-luu-luong">
       <div class="ql-the-bieu-do">
         <div class="ql-bieu-do-dau">
-          <h3>Sơ đồ cột lưu lượng xe trong tuần theo khung giờ</h3>
+          <h3>Lưu lượng xe theo khung giờ trong khoảng đã chọn</h3>
           <div class="ql-chu-thich-cot">
             <span><i class="ql-o-mau" style="background:#0d9488;"></i> Xe vào</span>
             <span><i class="ql-o-mau" style="background:#4f46e5;"></i> Xe ra</span>

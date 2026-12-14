@@ -33,6 +33,15 @@ document.addEventListener("DOMContentLoaded", () => {
     setTimeout(() => t.remove(), 3500);
   }
 
+  async function docPhanHoiJson(res) {
+    if (!res.ok) throw new Error(`Yêu cầu thất bại (HTTP ${res.status}).`);
+    const contentType = res.headers.get("Content-Type") || "";
+    if (!contentType.includes("application/json")) {
+      throw new Error("Máy chủ không trả dữ liệu JSON hợp lệ.");
+    }
+    return res.json();
+  }
+
   function resetFormNV() {
     form.reset();
     maNVDangSua = "";
@@ -47,11 +56,11 @@ document.addEventListener("DOMContentLoaded", () => {
     txtMaNV.value = maNVDangSua;
     txtMaNV.readOnly = true;
     txtHoTen.value = nv.HoTen ?? nv.ho_ten ?? "";
-    txtSDT.value = nv.SoDienThoai ?? nv.so_dien_thoai ?? "";
+    txtSDT.value = nv.SDT ?? nv.SoDienThoai ?? nv.so_dien_thoai ?? "";
     txtTaiKhoan.value = nv.TaiKhoan ?? nv.tai_khoan ?? "";
     txtMatKhau.value = "";
     selVaiTro.value = nv.VaiTro ?? nv.vai_tro ?? "NHAN_VIEN_TRUC";
-    selTangPhuTrach.value = nv.MaTang ?? nv.ma_tang ?? "Tầng A";
+    selTangPhuTrach.value = nv.MaTang ?? nv.ma_tang ?? "TA";
     cheDo.textContent = `Chế độ: Chỉnh sửa (${maNVDangSua})`;
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
@@ -60,8 +69,8 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!window.confirm(`Bạn có chắc muốn xóa nhân viên ${maNV}?`)) return;
     try {
       const res = await fetch(`/api/quan-ly/nhan-vien/${encodeURIComponent(maNV)}`, { method: "DELETE" });
-      const data = await res.json();
-      if (!res.ok || data.thanh_cong === false) throw new Error(data.thong_bao || "Không thể xóa nhân viên.");
+      const data = await docPhanHoiJson(res);
+      if (data.thanh_cong === false) throw new Error(data.thong_bao || "Không thể xóa nhân viên.");
       hienToast("Đã xóa nhân viên.", "thanh-cong");
       taiDanhSachNV();
     } catch (err) {
@@ -73,7 +82,7 @@ document.addEventListener("DOMContentLoaded", () => {
     bangNV.innerHTML = '<tr><td colspan="6"><div class="trang-thai-rong">Đang tải danh sách...</div></td></tr>';
     try {
       const res = await fetch("/api/quan-ly/nhan-vien");
-      const data = await res.json();
+      const data = await docPhanHoiJson(res);
       dsNhanVien = Array.isArray(data) ? data : (data.nhan_vien || data.danh_sach || []);
       bangNV.innerHTML = dsNhanVien.length ? dsNhanVien.map((nv) => {
         const ma = nv.MaNV ?? nv.ma_nv ?? "";
@@ -81,7 +90,7 @@ document.addEventListener("DOMContentLoaded", () => {
           <tr>
             <td><strong>${esc(ma)}</strong></td>
             <td>${esc(nv.HoTen ?? nv.ho_ten)}</td>
-            <td style="color:#4a658a;">${esc(nv.SoDienThoai ?? nv.so_dien_thoai ?? "—")}</td>
+            <td style="color:#4a658a;">${esc(nv.SDT ?? nv.SoDienThoai ?? nv.so_dien_thoai ?? "—")}</td>
             <td><strong style="color:var(--navy);">${esc(tenVaiTro(nv.VaiTro ?? nv.vai_tro))}</strong></td>
             <td style="color:#1e4e8c;">${esc(nv.MaTang ?? nv.ma_tang ?? "—")}</td>
             <td class="ql-can-giua">
@@ -106,6 +115,10 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   async function luuNhanVien() {
+    if (!maNVDangSua && !txtMatKhau.value.trim()) {
+      hienToast("Vui lòng nhập mật khẩu cho nhân viên mới.", "loi");
+      return;
+    }
     const payload = {
       MaNV: txtMaNV.value.trim(),
       HoTen: txtHoTen.value.trim(),
@@ -124,8 +137,8 @@ document.addEventListener("DOMContentLoaded", () => {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload)
       });
-      const data = await res.json();
-      if (!res.ok || data.thanh_cong === false) throw new Error(data.thong_bao || "Không thể lưu nhân viên.");
+      const data = await docPhanHoiJson(res);
+      if (data.thanh_cong === false) throw new Error(data.thong_bao || "Không thể lưu nhân viên.");
       hienToast(maNVDangSua ? "Đã cập nhật nhân viên." : "Đã thêm nhân viên mới.", "thanh-cong");
       resetFormNV();
       taiDanhSachNV();

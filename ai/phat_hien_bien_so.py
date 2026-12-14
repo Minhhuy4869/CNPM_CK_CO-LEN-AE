@@ -3,16 +3,10 @@ from ultralytics import YOLO
 
 
 class PhatHienBienSo:
-    def __init__(self, duong_dan_model="yolov8n.pt"):
+    def __init__(self, duong_dan_model=""):
         self.mo_hinh = None
-        if duong_dan_model:
-            # Nếu truyền đường dẫn file nhưng chưa có trên máy thì tự rơi về tên model để YOLO tải
-            model_su_dung = (
-                duong_dan_model
-                if os.path.exists(duong_dan_model)
-                else ("yolov8n.pt" if "/" in duong_dan_model or "\\" in duong_dan_model else duong_dan_model)
-            )
-            self.mo_hinh = YOLO(model_su_dung)
+        if duong_dan_model and os.path.isfile(duong_dan_model):
+            self.mo_hinh = YOLO(duong_dan_model)
 
     def cat_vung_bien_so(self, anh_da_xu_ly):
         if anh_da_xu_ly is None or self.mo_hinh is None:

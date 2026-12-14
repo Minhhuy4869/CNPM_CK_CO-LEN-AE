@@ -1,6 +1,5 @@
 document.addEventListener("DOMContentLoaded", () => {
   const elTuan = document.getElementById("tongDoanhThuTuan");
-  const elThang = document.getElementById("tongDoanhThuThang");
   const elBieuDoDuong = document.getElementById("bieuDoDoanhThuTuan");
   const elBieuDoTron = document.getElementById("bieuDoTyTrongLoaiXe");
   const elBieuDoCot = document.getElementById("bieuDoLuuLuongKhungGio");
@@ -36,10 +35,28 @@ document.addEventListener("DOMContentLoaded", () => {
     setTimeout(() => t.remove(), 3500);
   }
 
+  function themKhoangNgay(params, loai, xuatFile = false) {
+    const tuNgay = document.getElementById(`tuNgay${loai}`)?.value;
+    const denNgay = document.getElementById(`denNgay${loai}`)?.value;
+    if (!tuNgay || !denNgay) {
+      hienToast("Vui lòng chọn ngày bắt đầu và ngày kết thúc.", "loi");
+      return false;
+    }
+    if (tuNgay > denNgay) {
+      hienToast("Ngày bắt đầu không được sau ngày kết thúc.", "loi");
+      return false;
+    }
+
+    const tenLoai = loai === "DoanhThu" ? "doanh_thu" : "luu_luong";
+    const tienTo = xuatFile ? "" : `_${tenLoai}`;
+    params.set(`tu_ngay${tienTo}`, `${tuNgay}T00:00:00`);
+    params.set(`den_ngay${tienTo}`, `${denNgay}T23:59:59`);
+    return true;
+  }
+
   function veBieuDoDoanhThu(data) {
     const rev = data || {};
     elTuan.textContent = dinhDangTien(rev.tong_doanh_thu_tuan ?? rev.tong_doanh_thu ?? 4610000);
-    elThang.textContent = dinhDangTien(rev.tong_doanh_thu_thang ?? 19780000);
 
     // Biểu đồ đường
     const rawSeries = rev.theo_ngay || rev.bieu_do_duong;
@@ -99,7 +116,11 @@ document.addEventListener("DOMContentLoaded", () => {
       : Object.entries(rawItems || {}).map(([LoaiXe, DoanhThu]) => ({ LoaiXe, DoanhThu }));
     const mau = ["#2563eb", "#0d9488", "#f59e0b"];
     const mauChu = ["#1e3a8a", "#0f766e", "#b45309"];
-    const tong = items.reduce((s, x) => s + (Number(x.DoanhThu ?? x.doanh_thu) || 0), 0) || 1;
+    const tong = items.reduce((s, x) => s + (Number(x.DoanhThu ?? x.doanh_thu) || 0), 0);
+    if (tong <= 0) {
+      elBieuDoTron.innerHTML = '<div class="trang-thai-rong">Chưa có doanh thu trong khoảng đã chọn để tính tỷ trọng.</div>';
+      return;
+    }
     let gocBD = -Math.PI / 2;
     const r = 64, cx = 80, cy = 80;
 
@@ -187,12 +208,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
   async function taiBaoCao() {
     const params = new URLSearchParams();
-    const tuan = document.getElementById("selTuanDoanhThu")?.value;
     const loaiXe = document.getElementById("selLoaiXeDoanhThu")?.value;
     const khuVuc = document.getElementById("selKhuVucLuuLuong")?.value;
-    if (tuan) params.set("tuan", tuan);
-    const tuanLuuLuong = document.getElementById("selTuanLuuLuong")?.value;
-    if (tuanLuuLuong) params.set("tuan_luu_luong", tuanLuuLuong);
+    if (!themKhoangNgay(params, "DoanhThu") || !themKhoangNgay(params, "LuuLuong")) return;
     if (loaiXe) params.set("loai_xe", loaiXe);
     if (khuVuc) params.set("khu_vuc", khuVuc);
 
@@ -212,14 +230,12 @@ document.addEventListener("DOMContentLoaded", () => {
       params.set("loai_bao_cao", loai);
       params.set("dinh_dang", "csv");
       if (loai === "doanh_thu") {
-        const tuan = document.getElementById("selTuanDoanhThu")?.value;
         const loaiXe = document.getElementById("selLoaiXeDoanhThu")?.value;
-        if (tuan) params.set("tuan", tuan);
+        if (!themKhoangNgay(params, "DoanhThu", true)) return;
         if (loaiXe) params.set("loai_xe", loaiXe);
       } else {
-        const tuan = document.getElementById("selTuanLuuLuong")?.value;
         const khuVuc = document.getElementById("selKhuVucLuuLuong")?.value;
-        if (tuan) params.set("tuan", tuan);
+        if (!themKhoangNgay(params, "LuuLuong", true)) return;
         if (khuVuc) params.set("khu_vuc", khuVuc);
       }
 
@@ -241,7 +257,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  ["selTuanDoanhThu", "selLoaiXeDoanhThu", "selTuanLuuLuong", "selKhuVucLuuLuong"].forEach((id) => {
+  ["tuNgayDoanhThu", "denNgayDoanhThu", "selLoaiXeDoanhThu", "tuNgayLuuLuong", "denNgayLuuLuong", "selKhuVucLuuLuong"].forEach((id) => {
     document.getElementById(id)?.addEventListener("change", taiBaoCao);
   });
   document.getElementById("btnXuatDoanhThu")?.addEventListener("click", () => xuatBaoCao("doanh_thu"));

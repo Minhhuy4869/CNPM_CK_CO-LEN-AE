@@ -45,6 +45,7 @@ def quet_bien_so_xe(anh_dau_vao):
             "bien_so_chuan": "",
             "do_tin_cay": 0.0,
             "loai_xe_goi_y": None,
+            "thong_bao": "Chưa cấu hình mô hình nhận diện biển số.",
         }
     duong_dan_det = getattr(cau_hinh, "DUONG_DAN_WEIGHT_DETECTOR", "")
     duong_dan_ocr = getattr(cau_hinh, "DUONG_DAN_WEIGHT_OCR", "")

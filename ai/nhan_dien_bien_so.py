@@ -58,6 +58,12 @@ class NhanDienBienSo:
             "loai_xe_goi_y": None,
         }
 
+        if self.bo_phat_hien.mo_hinh is None or self.bo_ocr.mo_hinh is None:
+            return {
+                **ket_qua_mac_dinh,
+                "thong_bao": "Chưa cấu hình mô hình nhận diện biển số.",
+            }
+
         anh_sach = tien_xu_ly_anh(anh_dau_vao)
         if anh_sach is None:
             return ket_qua_mac_dinh

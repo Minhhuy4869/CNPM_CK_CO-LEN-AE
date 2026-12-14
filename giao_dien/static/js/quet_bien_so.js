@@ -174,11 +174,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
   async function tuDongNhanDienVaLuu(tepAnh) {
     if (!tepAnh || !dangQuet || dangKhoa) return;
+    if (txtBienSo) txtBienSo.value = "";
+    if (khungThongBaoPhien) khungThongBaoPhien.textContent = "Đang nhận diện ảnh...";
     capNhatTrangThaiKhoa(true);
     try {
       const fd = new FormData();
       fd.append("anh", tepAnh, "bien-so.jpg");
       const res = await fetch("/api/xe-vao/quet", { method: "POST", body: fd });
+      if (!res.ok) throw new Error("Không thể nhận diện ảnh.");
       const data = await res.json();
       const bienSo = data.bien_so || data.bien_so_chuan || "";
       if (bienSo && txtBienSo) txtBienSo.value = bienSo;
@@ -186,10 +189,13 @@ document.addEventListener("DOMContentLoaded", () => {
       if (bienSo) {
         await xacNhanXeVao();
       } else {
-        if (khungThongBaoPhien) khungThongBaoPhien.textContent = "Chưa nhận diện được biển số.";
-        hienToast("Chưa nhận diện được biển số.", "loi");
+        const thongBao = data.thong_bao || "Chưa nhận diện được biển số.";
+        if (khungThongBaoPhien) khungThongBaoPhien.textContent = thongBao;
+        hienToast(thongBao, "loi");
       }
     } catch (err) {
+      if (txtBienSo) txtBienSo.value = "";
+      if (khungThongBaoPhien) khungThongBaoPhien.textContent = err.message || "Lỗi nhận diện biển số.";
       hienToast(err.message || "Lỗi nhận diện biển số.", "loi");
     } finally {
       capNhatTrangThaiKhoa(false);

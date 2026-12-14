@@ -1,9 +1,10 @@
 import os
+import secrets
 
 
 class CauHinh:
     # Khoa session Flask
-    SECRET_KEY = os.environ.get("SECRET_KEY", "khoa-bi-mat-bai-xe-tinh-quang-2026")
+    SECRET_KEY = os.environ.get("SECRET_KEY") or secrets.token_urlsafe(32)
 
     # Cấu hình kết nối PostgreSQL
     DB_HOST = os.environ.get("DB_HOST", "localhost")

@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 import csv
 from io import BytesIO, StringIO
 
@@ -50,6 +50,17 @@ def lay_du_lieu():
         return data
     return request.form.to_dict()
 
+def _phan_hoi_neu_khong_co_quyen_quan_ly(api=False):
+    if session.get("VaiTro") == "QUAN_LY":
+        return None
+    if api:
+        if not session.get("MaNV"):
+            return jsonify({"thong_bao": "Vui lòng đăng nhập."}), 401
+        return jsonify({"thong_bao": "Bạn không có quyền quản lý."}), 403
+    if not session.get("MaNV"):
+        return redirect(url_for("trang_dang_nhap"))
+    return "Bạn không có quyền quản lý.", 403
+
 
 # --- CÁC ROUTE TRANG ---
 
@@ -98,11 +109,26 @@ def trang_tim_kiem_xe():
 
 @app.route("/quan-ly/bao-cao")
 def trang_bao_cao():
-    return render_template("quan_ly/bao_cao.html")
+    hom_nay = datetime.now().date()
+    dau_tuan = hom_nay - timedelta(days=hom_nay.weekday())
+    cac_khu_vuc = [
+        khu_vuc
+        for tang in lay_tong_quan_tang_kv()
+        for khu_vuc in tang.get("DanhSachKhuVuc", [])
+    ]
+    return render_template(
+        "quan_ly/bao_cao.html",
+        ngay_bat_dau=dau_tuan.isoformat(),
+        ngay_ket_thuc=hom_nay.isoformat(),
+        cac_khu_vuc=cac_khu_vuc,
+    )
 
 
 @app.route("/quan-ly/nhan-vien")
 def trang_quan_ly_nhan_vien():
+    phan_hoi = _phan_hoi_neu_khong_co_quyen_quan_ly()
+    if phan_hoi is not None:
+        return phan_hoi
     return render_template("quan_ly/quan_ly_nhan_vien.html")
 
 
@@ -210,6 +236,9 @@ def api_xe_tim_kiem():
 
 @app.route("/api/quan-ly/nhan-vien", methods=["GET", "POST"])
 def api_quan_ly_nhan_vien():
+    phan_hoi = _phan_hoi_neu_khong_co_quyen_quan_ly(api=True)
+    if phan_hoi is not None:
+        return phan_hoi
     if request.method == "GET":
         return jsonify(lay_danh_sach_nv())
     return jsonify(them_nv(lay_du_lieu()))
@@ -217,6 +246,9 @@ def api_quan_ly_nhan_vien():
 
 @app.route("/api/quan-ly/nhan-vien/<ma_nv>", methods=["PUT", "DELETE"])
 def api_quan_ly_nhan_vien_chi_tiet(ma_nv):
+    phan_hoi = _phan_hoi_neu_khong_co_quyen_quan_ly(api=True)
+    if phan_hoi is not None:
+        return phan_hoi
     if request.method == "PUT":
         return jsonify(sua_nv(ma_nv, lay_du_lieu()))
     return jsonify(xoa_nv(ma_nv))
@@ -269,16 +301,20 @@ def api_dinh_gia():
 
 @app.route("/api/quan-ly/bao-cao", methods=["GET"])
 def api_bao_cao():
-    bo_loc = request.args.to_dict()
-    bo_loc["LoaiXe"] = request.args.get("loai_xe") or ""
-    bo_loc["MaKV"] = request.args.get("ma_kv") or ""
-    bo_loc["TenKV"] = request.args.get("khu_vuc") or ""
-    if request.args.get("tuan") or request.args.get("tuan_luu_luong"):
-        bo_loc["ky"] = "TUAN"
+    bo_loc_doanh_thu = {
+        "LoaiXe": request.args.get("loai_xe") or "",
+        "tu_ngay": request.args.get("tu_ngay_doanh_thu"),
+        "den_ngay": request.args.get("den_ngay_doanh_thu"),
+    }
+    bo_loc_luu_luong = {
+        "MaKV": request.args.get("khu_vuc") or "",
+        "tu_ngay": request.args.get("tu_ngay_luu_luong"),
+        "den_ngay": request.args.get("den_ngay_luu_luong"),
+    }
     return jsonify(
         {
-            "doanh_thu": tong_hop_doanh_thu(bo_loc),
-            "luu_luong": tong_hop_luu_luong(bo_loc),
+            "doanh_thu": tong_hop_doanh_thu(bo_loc_doanh_thu),
+            "luu_luong": tong_hop_luu_luong(bo_loc_luu_luong),
         }
     )
 
@@ -287,8 +323,8 @@ def api_bao_cao():
 def api_xuat_bao_cao():
     bo_loc = request.args.to_dict()
     bo_loc["LoaiXe"] = request.args.get("loai_xe") or request.args.get("LoaiXe") or ""
-    bo_loc["MaKV"] = request.args.get("ma_kv") or request.args.get("MaKV") or ""
-    bo_loc["TenKV"] = request.args.get("khu_vuc") or request.args.get("TenKV") or ""
+    bo_loc["MaKV"] = request.args.get("khu_vuc") or request.args.get("ma_kv") or request.args.get("MaKV") or ""
+    bo_loc["TenKV"] = request.args.get("TenKV") or ""
     if request.args.get("tuan"):
         bo_loc["ky"] = "TUAN"
     bo_loc.update(lay_du_lieu())

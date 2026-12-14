@@ -230,6 +230,11 @@
   font-size: 12px;
 }
 
+.ql-nhan-ngay {
+  color: #475569;
+  font-size: 12px;
+}
+
 .ql-bang-bao {
   width: 100%;
   overflow-x: auto;

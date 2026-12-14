@@ -11,7 +11,7 @@ def tim_nhan_vien_theo_tai_khoan(tai_khoan):
     return lay_mot_dong(sql, (tai_khoan,))
 def lay_tat_ca_nhan_vien(): #không có tham số đầu vào vì lấy toàn bộ danh sách nhân viên
     sql = """
-        SELECT "MaNV", "HoTen", "SDT", "TaiKhoan", "MatKhau", "VaiTro"
+        SELECT "MaNV", "HoTen", "SDT", "TaiKhoan", "VaiTro"
         FROM "NhanVien"
         ORDER BY "MaNV" ASC
     """
@@ -41,7 +41,7 @@ def sua_nhan_vien_db(ma_nv, thong_tin_nv):
         SET "HoTen" = %s,
             "SDT" = %s,
             "TaiKhoan" = %s,
-            "MatKhau" = %s,
+            "MatKhau" = COALESCE(%s, "MatKhau"),
             "VaiTro" = %s
         WHERE "MaNV" = %s
     """
