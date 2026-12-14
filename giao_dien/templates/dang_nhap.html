@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Đăng nhập{% endblock %}
+{% block auth_content %}
+<section class="login-card">
+  <div class="login-header">
+    <img class="login-logo" src="{{ url_for('static', filename='images/logo-tinh-quang.png') }}" alt="Tinh Quang">
+    <h1 class="login-title">QUẢN LÝ BÃI XE CÔNG TY TINH QUANG</h1>
+    <p class="login-subtitle">Sẵn sàng cho ca trực. Hãy đăng nhập để bắt đầu!</p>
+  </div>
+
+  <form id="loginForm" class="login-form">
+    <div class="field-group">
+      <label class="field-label" for="TaiKhoan">Tên đăng nhập</label>
+      <div class="input-with-icon">
+        <svg class="input-icon-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-6 8-6s8 2 8 6"/>
+        </svg>
+        <input class="login-input" id="TaiKhoan" name="TaiKhoan" autocomplete="username" placeholder="TranThoiAnNV" required>
+      </div>
+    </div>
+
+    <div class="field-group">
+      <label class="field-label" for="MatKhau">Mật khẩu</label>
+      <div class="input-with-icon">
+        <svg class="input-icon-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>
+        </svg>
+        <input class="login-input" id="MatKhau" name="MatKhau" type="password" autocomplete="current-password" placeholder="••••••••••••" required>
+        <button class="password-toggle" type="button" data-password-toggle aria-label="Hiện mật khẩu">Hiện</button>
+      </div>
+    </div>
+
+    <div class="field-group">
+      <span class="field-label">Vai trò đăng nhập</span>
+      <input type="hidden" id="VaiTro" name="VaiTro" value="NHAN_VIEN">
+      <div class="role-toggle-grid" data-role-toggle>
+        <button type="button" class="role-btn active" data-role-value="NHAN_VIEN">Nhân viên</button>
+        <button type="button" class="role-btn" data-role-value="QUAN_LY">Quản lý</button>
+      </div>
+    </div>
+
+    <button class="login-submit" type="submit">Đăng nhập</button>
+  </form>
+
+  <div class="login-info-box">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <circle cx="12" cy="12" r="9"/><path d="M12 16v-4m0-4h.01"/>
+    </svg>
+    <div>
+      <strong>Sử dụng tài khoản được cấp</strong>
+      <p>Chưa có tài khoản hoặc không đăng nhập được? Liên hệ quản lý để được hỗ trợ.</p>
+    </div>
+  </div>
+
+  <div class="login-security-note">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M12 3l7 4v5c0 5-3.5 8-7 9-3.5-1-7-4-7-9V7l7-4z"/>
+    </svg>
+    <span>Không chia sẻ tài khoản và mật khẩu.</span>
+  </div>
+</section>
+{% endblock %}

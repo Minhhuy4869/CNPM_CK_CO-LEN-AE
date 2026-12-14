@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}Quét biển số{% endblock %}
+{% block staff_title %}Quét biển số{% endblock %}
+{% block staff_content %}
+<div data-page="entry">
+  <section>
+    <h2 class="section-heading">Chế độ hoạt động camera cổng</h2>
+    <div class="mode-switch" data-scan-mode>
+      <button type="button" class="mode-btn active" data-mode="scanning">
+        <span>◎</span> ĐANG QUÉT
+      </button>
+      <button type="button" class="mode-btn" data-mode="paused">
+        <span>❚❚</span> NGỪNG QUÉT
+      </button>
+    </div>
+  </section>
+
+  <section style="margin-top: 14px;">
+    <div class="camera-viewport">
+      <div class="camera-pill" id="cameraStatusPill">
+        <span class="camera-pill-dot"></span>
+        <span>Tự động nhận diện và lưu</span>
+      </div>
+      <video id="cameraVideo" autoplay playsinline muted hidden></video>
+      <img id="imagePreview" alt="Ảnh biển số" hidden>
+      <canvas id="captureCanvas" hidden></canvas>
+      <div class="camera-placeholder" id="cameraPlaceholder">
+        <p style="margin:0 0 6px;font-weight:700;color:#ffffff;">Camera cổng đang sẵn sàng</p>
+        <p style="margin:0;">Bật camera trực tiếp hoặc chọn ảnh biển số để nhận diện.</p>
+      </div>
+    </div>
+    <div class="camera-controls">
+      <button class="btn btn-outline-navy" type="button" data-camera-start>Bật camera</button>
+      <button class="btn btn-outline-navy" type="button" data-camera-capture disabled>Chụp ảnh</button>
+      <label class="btn btn-soft-navy" style="cursor:pointer;">
+        Tải ảnh
+        <input id="plateImage" type="file" accept="image/*" hidden>
+      </label>
+      <button class="btn btn-navy" type="button" data-scan disabled>Quét AI</button>
+    </div>
+  </section>
+
+  <form id="entryForm" style="margin-top: 16px; display:flex; flex-direction:column; gap:16px;">
+    <section>
+      <h2 class="section-heading">Loại phương tiện</h2>
+      <input type="hidden" id="entryVehicleType" name="LoaiXe" value="XE_MAY">
+      <div class="vehicle-type-grid" data-vehicle-selector>
+        <button type="button" class="vehicle-card" data-vehicle-value="O_TO">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 11l1.5-4.5h11L19 11v7h-2v-2H7v2H5v-7zm2.5 2a1.5 1.5 0 100 3 1.5 1.5 0 000-3zm9 0a1.5 1.5 0 100 3 1.5 1.5 0 000-3z"/></svg>
+          <span>Ô tô</span>
+        </button>
+        <button type="button" class="vehicle-card active" data-vehicle-value="XE_MAY">
+          <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/><path d="M12 15h-2l2-5h3l2 4h-2l-1-2h-1l-1 3zM9 10h3v2H9z"/></svg>
+          <span>Xe máy</span>
+        </button>
+        <button type="button" class="vehicle-card" data-vehicle-value="XE_DIEN">
+          <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/><path d="M13 6h3v2h-2l2 6h-2l-1.5-4H9v4H7V8h5l1-2z"/></svg>
+          <span>Xe điện</span>
+        </button>
+      </div>
+    </section>
+
+    <section class="plate-result-card">
+      <div class="plate-result-top">
+        <span>Biển số vừa ghi nhận</span>
+        <span class="confirm-pill">XÁC NHẬN: XE VÀO</span>
+      </div>
+      <input class="plate-big-input" id="entryPlate" name="BienSo" placeholder="63-B9 999.99" value="63-B9 999.99" required>
+      <p class="plate-status-text" id="recognitionResult">Đã tự động lưu lượt vào</p>
+      <input type="hidden" id="entryTime" name="ThoiGianVao">
+      <div class="plate-time-row">
+        <span>Thời gian ghi nhận:</span>
+        <strong id="entryTimeDisplay">--/--/---- · --:--</strong>
+      </div>
+    </section>
+  </form>
+</div>
+{% endblock %}

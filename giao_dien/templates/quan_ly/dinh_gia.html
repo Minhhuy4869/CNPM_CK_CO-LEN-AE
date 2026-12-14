@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Định giá{% endblock %}
+{% block breadcrumb %}Định giá{% endblock %}
+{% block content %}
+<div data-page="pricing">
+  <section class="panel-card">
+    <div class="panel-body">
+      <h2 class="panel-title" style="font-size:15px; margin-bottom:14px;">
+        BẢNG MỨC GIÁ ĐỖ XE THEO NGÀY (ÁP DỤNG TRONG 1 NGÀY)
+      </h2>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Mã giá</th>
+              <th>Loại xe</th>
+              <th>Đơn vị tính</th>
+              <th>Mức giá (VNĐ)</th>
+              <th class="text-center">Thao tác</th>
+            </tr>
+          </thead>
+          <tbody id="pricingRows">
+            <tr><td colspan="5"><div class="empty-state">Đang tải bảng giá...</div></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="pricing-helper">
+        Sửa trực tiếp ô Mức giá trên từng dòng loại xe và bấm Lưu để cập nhật.
+      </p>
+    </div>
+  </section>
+</div>
+{% endblock %}

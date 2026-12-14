@@ -77,6 +77,11 @@ def trang_quet_bien_so():
     return render_template("nhan_vien/quet_bien_so.html")
 
 
+@app.route("/nhan-vien/xe-ra")
+def trang_xe_ra():
+    return render_template("nhan_vien/xe_ra.html")
+
+
 @app.route("/nhan-vien/chon-vi-tri")
 def trang_chon_vi_tri():
     return render_template("nhan_vien/chon_vi_tri.html")

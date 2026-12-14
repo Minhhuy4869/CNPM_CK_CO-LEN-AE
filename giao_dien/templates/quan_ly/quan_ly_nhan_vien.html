@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Quản lý nhân viên{% endblock %}
+{% block breadcrumb %}Quản lý nhân viên và phân quyền phụ trách{% endblock %}
+{% block content %}
+<div data-page="staff" style="display:flex; flex-direction:column; gap:20px;">
+  <!-- FORM THÊM / CHỈNH SỬA -->
+  <section class="panel-card" id="staffFormCard">
+    <div class="panel-header panel-header-tint">
+      <h2 class="panel-title" id="staffFormTitle">THÊM / CHỈNH SỬA NHÂN VIÊN</h2>
+      <span class="mode-badge" id="staffModeBadge">Chế độ: Thêm mới nhân viên</span>
+    </div>
+    <div class="panel-body">
+      <form id="staffForm">
+        <input type="hidden" id="staffEditModeId" name="EditMaNV" value="">
+        <div class="staff-form-row-1">
+          <div class="field-group">
+            <label class="field-label" for="staffId">Mã nhân viên</label>
+            <input class="form-control" id="staffId" name="MaNV" placeholder="NV005">
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="staffName">Họ và tên</label>
+            <input class="form-control" id="staffName" name="HoTen" placeholder="Lê Minh Khôi" required>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="staffPhone">Số điện thoại</label>
+            <input class="form-control" id="staffPhone" name="SoDienThoai" placeholder="0909 112 233">
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="staffAccount">Tài khoản đăng nhập</label>
+            <input class="form-control" id="staffAccount" name="TaiKhoan" placeholder="khoi.lm" required>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="staffPassword">Mật khẩu đăng nhập</label>
+            <input class="form-control" id="staffPassword" name="MatKhau" type="text" placeholder="123@khoi.lm">
+          </div>
+        </div>
+
+        <div class="staff-form-row-2">
+          <div class="field-group">
+            <label class="field-label" for="staffRole">Phân quyền vai trò</label>
+            <select class="form-control form-control-highlight" id="staffRole" name="VaiTro" required>
+              <option value="NHAN_VIEN_TUAN">Nhân viên tuần (Hướng dẫn, chọn vị trí, tìm kiếm xe)</option>
+              <option value="NHAN_VIEN_TRUC">Nhân viên trực (Quét biển số cổng vào / ra)</option>
+              <option value="QUAN_LY">Quản lý (Báo cáo, nhân sự, khu vực, định giá)</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="staffFloor">Tầng phụ trách</label>
+            <select class="form-control form-control-highlight" id="staffFloor" name="MaTang">
+              <option value="Tầng A">Tầng A</option>
+              <option value="Tầng B">Tầng B</option>
+              <option value="Tầng C">Tầng C</option>
+              <option value="Ngoài trời">Ngoài trời</option>
+            </select>
+          </div>
+          <button class="btn btn-navy" type="submit" style="min-width:168px;">LƯU NHÂN VIÊN</button>
+          <button class="btn btn-outline-navy" type="button" data-reset-staff-form style="min-width:120px;">HỦY</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- DANH SÁCH NHÂN VIÊN -->
+  <section class="panel-card">
+    <div class="panel-body">
+      <h2 class="panel-title" style="margin-bottom:14px;">DANH SÁCH NHÂN VIÊN VÀ PHÂN CÔNG THEO TẦNG</h2>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Mã NV</th>
+              <th>Họ tên</th>
+              <th>SĐT</th>
+              <th>Vai trò</th>
+              <th>Tầng phụ trách</th>
+              <th class="text-center">Thao tác</th>
+            </tr>
+          </thead>
+          <tbody id="staffRows">
+            <tr><td colspan="6"><div class="empty-state">Đang tải danh sách nhân viên...</div></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}

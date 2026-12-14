@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Quản lý khu vực{% endblock %}
+{% block breadcrumb %}Quản lý khu vực{% endblock %}
+{% block content %}
+<div data-page="areas" style="display:flex; flex-direction:column; gap:20px;">
+  <!-- QUẢN LÝ TẦNG -->
+  <section class="panel-card panel-card-neutral">
+    <div class="panel-header panel-header-neutral">
+      <h2 class="panel-title panel-title-dark">Quản lý tầng</h2>
+    </div>
+    <div class="panel-body">
+      <div class="floor-manager-grid">
+        <div class="floor-cards-strip" id="floorCards">
+          <div class="empty-state">Đang tải danh sách tầng...</div>
+        </div>
+
+        <form id="floorForm" class="floor-editor-box">
+          <input type="hidden" id="floorId" name="MaTang" value="">
+          <div class="field-group">
+            <label class="field-label" for="floorName">Tên tầng</label>
+            <input class="form-control" id="floorName" name="TenTang" placeholder="Tầng A" required style="background:#ffffff;">
+          </div>
+          <div class="floor-btn-row">
+            <button class="btn btn-green" type="button" data-floor-action="add">Thêm tầng</button>
+            <button class="btn btn-amber" type="button" data-floor-action="edit">Sửa tầng</button>
+            <button class="btn btn-red" type="button" data-floor-action="delete">Xóa tầng</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- DANH SÁCH KHU VỰC -->
+  <section class="panel-card panel-card-neutral">
+    <div class="panel-header panel-header-neutral">
+      <h2 class="panel-title panel-title-dark" id="areaSectionTitle">Danh sách khu vực - Tầng A</h2>
+      <button class="btn btn-green-soft" type="button" data-new-area>Thêm khu vực</button>
+    </div>
+    <div class="panel-body">
+      <div class="area-split-grid">
+        <div class="area-table-scroll">
+          <table class="data-table data-table-light">
+            <thead>
+              <tr>
+                <th class="text-center">Mã KV</th>
+                <th>Tên khu vực</th>
+                <th class="text-center">Sức chứa</th>
+                <th class="text-center">Xóa</th>
+              </tr>
+            </thead>
+            <tbody id="areaRows">
+              <tr><td colspan="4"><div class="empty-state">Đang tải khu vực...</div></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="area-detail-card">
+          <div class="area-detail-head">Thông tin khu vực</div>
+          <form id="areaForm" class="area-detail-form">
+            <input type="hidden" id="areaEditKey" value="">
+            <div class="field-group">
+              <label class="field-label" for="areaFloor">Tầng</label>
+              <select class="form-control" id="areaFloor" name="MaTang" style="background:#ffffff;"></select>
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="areaCode">Mã khu vực</label>
+              <input class="form-control" id="areaCode" name="MaKV" placeholder="A-01" style="background:#ffffff;font-weight:700;" required>
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="areaName">Tên khu vực</label>
+              <input class="form-control" id="areaName" name="TenKV" placeholder="Khu A1" style="background:#ffffff;" required>
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="areaCapacity">Sức chứa</label>
+              <input class="form-control" id="areaCapacity" name="SucChua" type="number" min="1" placeholder="12" style="background:#ffffff;font-weight:700;" required>
+            </div>
+            <div class="area-detail-actions">
+              <button class="btn btn-sky-save" type="submit">Lưu</button>
+              <button class="btn btn-rose-cancel" type="button" data-reset-area-form>Hủy</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}

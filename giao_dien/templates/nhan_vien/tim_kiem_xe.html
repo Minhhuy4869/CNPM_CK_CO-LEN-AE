@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Tìm kiếm xe{% endblock %}
+{% block staff_title %}Tìm kiếm xe{% endblock %}
+{% block staff_content %}
+<div data-page="search" style="display:flex; flex-direction:column; gap:14px;">
+  <form id="vehicleSearchForm" class="search-box-card">
+    <div class="field-group">
+      <label class="field-label" for="searchPlate">Biển số xe</label>
+      <input class="form-control" id="searchPlate" name="BienSo" placeholder="VD: 51H" value="51H">
+    </div>
+    <div class="field-group">
+      <label class="field-label" for="searchArea">Khu vực nhớ (tùy chọn)</label>
+      <div class="search-row-inline">
+        <select class="form-control" id="searchArea" name="MaKV">
+          <option value="">Tất cả khu vực</option>
+        </select>
+        <button class="btn btn-navy" type="submit">TÌM KIẾM</button>
+      </div>
+    </div>
+  </form>
+
+  <section>
+    <h2 class="section-heading" style="color:var(--navy-dark);">Khu thỏa mãn</h2>
+    <div class="matched-zone-card">
+      <div class="matched-zone-head">
+        <strong id="matchedZoneTitle">Khu B1 (Tầng B)</strong>
+        <span class="count-pill" id="searchSummary">0 xe khớp</span>
+      </div>
+
+      <div class="match-list" id="vehicleResults">
+        <div class="empty-state">Nhập biển số và bấm TÌM KIẾM.</div>
+      </div>
+
+      <div class="lane-map-wrap" id="laneMapWrap" hidden>
+        <div class="lane-pins" id="lanePins"></div>
+        <div class="lane-box" id="laneBox"></div>
+        <div class="lane-labels">
+          <span>Đầu khu</span>
+          <span>Cuối khu</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <a class="btn-back-assign" href="{{ url_for('trang_chon_vi_tri') }}">QUAY LẠI CHỌN VỊ TRÍ ĐỖ</a>
+</div>
+{% endblock %}

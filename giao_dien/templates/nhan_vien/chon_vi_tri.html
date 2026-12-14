@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Chọn vị trí{% endblock %}
+{% block staff_title %}Chọn vị trí{% endblock %}
+{% block staff_actions %}
+  <a class="btn-header-outline" href="{{ url_for('trang_tim_kiem_xe') }}">🔍 Tìm xe</a>
+{% endblock %}
+{% block staff_content %}
+<div data-page="assign" style="display:flex; flex-direction:column; gap:14px;">
+  <section class="scanned-banner">
+    <small>XE VỪA QUÉT THẺ</small>
+    <div class="scanned-plate" id="assignCurrentPlate">51H-123.45</div>
+    <div class="scanned-time" id="assignCurrentTime">Vào 08:00 AM</div>
+  </section>
+
+  <section class="zone-header">
+    <h2>Chọn phân khu</h2>
+    <p>Chọn trực tiếp nguyên khối khu vực xe hướng đến</p>
+    <div class="selected-zone-note" id="selectedZoneLabel">
+      <span>📍</span>
+      <span>Chưa chọn phân khu</span>
+    </div>
+  </section>
+
+  <form id="assignForm" style="display:flex; flex-direction:column; gap:14px;">
+    <input type="hidden" id="assignTurnId" name="MaLG" value="LG1002">
+    <input type="hidden" id="areaSelect" name="MaKV" value="">
+
+    <div class="zone-grid" id="areaList">
+      <div class="empty-state">Đang tải danh sách khu vực...</div>
+    </div>
+
+    <button class="btn btn-navy" type="submit" style="width:100%; height:44px;">XÁC NHẬN VỊ TRÍ ĐỖ</button>
+  </form>
+</div>
+{% endblock %}
