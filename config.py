@@ -11,14 +11,14 @@ class CauHinh:
     DB_PORT = int(os.environ.get("DB_PORT", 5432))
     DB_NAME = os.environ.get("DB_NAME", "quan_ly_bai_xe")
     DB_USER = os.environ.get("DB_USER", "postgres")
-    DB_PASSWORD = os.environ.get("DB_PASSWORD", "123456")
+    DB_PASSWORD = os.environ.get("DB_PASSWORD", "1")
 
     # Thư mục lưu ảnh chụp biển số
     THU_MUC_ANH_QUET = os.environ.get("THU_MUC_ANH_QUET", "giao_dien/static/anh_bien_so")
 
     # Đường dẫn weight mô hình AI (dùng mô hình có sẵn)
     DUONG_DAN_WEIGHT_DETECTOR = os.environ.get(
-        "DUONG_DAN_WEIGHT_DETECTOR", "models/detector/detector.pt"
+        "DUONG_DAN_WEIGHT_DETECTOR", "models/detector/license-plate-finetune-v1s.pt"
     )
     DUONG_DAN_WEIGHT_OCR = os.environ.get(
         "DUONG_DAN_WEIGHT_OCR", "models/ocr/ocr.pt"

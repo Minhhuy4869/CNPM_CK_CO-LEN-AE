@@ -17,7 +17,6 @@ def doc_anh_sang_opencv(anh_dau_vao):
         mang_byte = np.frombuffer(anh_dau_vao, dtype=np.uint8)
         return cv2.imdecode(mang_byte, cv2.IMREAD_COLOR)
 
-    # Trường hợp file gửi từ Flask request.files
     if hasattr(anh_dau_vao, "read"):
         du_lieu = anh_dau_vao.read()
         if hasattr(anh_dau_vao, "seek"):
@@ -39,13 +38,11 @@ def doi_kich_thuoc_anh(anh, chieu_rong=640, chieu_cao=480):
 def loc_nhieu_anh(anh):
     if anh is None:
         return None
-    return cv2.GaussianBlur(anh, (3, 3), 0)
+    return anh
 
 
 def tien_xu_ly_anh(anh_goc):
-    anh = doc_anh_sang_opencv(anh_goc)
+    anh = doc_anh_sang_opencv(anh_dau_vao=anh_goc)
     if anh is None:
         return None
-    anh = doi_kich_thuoc_anh(anh, 640, 480)
-    anh = loc_nhieu_anh(anh)
-    return anh
+    return loc_nhieu_anh(anh)

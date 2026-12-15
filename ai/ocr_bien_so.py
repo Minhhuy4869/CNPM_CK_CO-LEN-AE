@@ -1,6 +1,10 @@
 import os
+
+# Tắt oneDNN / MKL-DNN trên Windows CPU để tránh lỗi NotImplementedError của PaddlePaddle mới
+os.environ.setdefault("FLAGS_use_mkldnn", "0")
+os.environ.setdefault("FLAGS_enable_pir_api", "0")
+
 import cv2
-import numpy as np
 
 
 class OcrBienSo:
@@ -12,69 +16,128 @@ class OcrBienSo:
         self._nap_mo_hinh()
 
     def _nap_mo_hinh(self):
-        # Ưu tiên nạp model tự train / weight .pt nếu có file
-        if self.duong_dan_model and os.path.exists(self.duong_dan_model):
+        # 1. Nạp trọng số .pt có sẵn bằng Ultralytics YOLO
+        if self.duong_dan_model and os.path.isfile(self.duong_dan_model):
             try:
-                import torch
-                self.mo_hinh = torch.load(self.duong_dan_model, map_location="cpu")
-                if hasattr(self.mo_hinh, "eval"):
-                    self.mo_hinh.eval()
-                self.loai_mo_hinh = "torch"
+                from ultralytics import YOLO
+                self.mo_hinh = YOLO(self.duong_dan_model)
+                self.loai_mo_hinh = "yolo"
                 return
             except Exception:
                 self.mo_hinh = None
 
-        # Dự phòng dùng thư viện OCR có sẵn (PaddleOCR nếu đã cài)
+        # 2. Dự phòng dùng PaddleOCR (tắt MKL-DNN/oneDNN và các bộ tiền xử lý nặng không cần thiết)
         try:
             from paddleocr import PaddleOCR
-            self.mo_hinh = PaddleOCR(use_angle_cls=True, lang="en", show_log=False)
+            try:
+                self.mo_hinh = PaddleOCR(
+                    lang="en",
+                    enable_mkldnn=False,
+                    use_doc_orientation_classify=False,
+                    use_doc_unwarping=False,
+                    use_textline_orientation=False,
+                )
+            except TypeError:
+                self.mo_hinh = PaddleOCR(lang="en", enable_mkldnn=False)
             self.loai_mo_hinh = "paddle"
         except Exception:
             self.mo_hinh = None
+            self.loai_mo_hinh = None
 
     def _chuan_bi_anh_ocr(self, anh_bien_so):
         if anh_bien_so is None:
             return None
-        if len(anh_bien_so.shape) == 3:
-            anh_xam = cv2.cvtColor(anh_bien_so, cv2.COLOR_BGR2GRAY)
+        if len(anh_bien_so.shape) == 2:
+            anh_bgr = cv2.cvtColor(anh_bien_so, cv2.COLOR_GRAY2BGR)
         else:
-            anh_xam = anh_bien_so
-        anh_phong_to = cv2.resize(anh_xam, (240, 80))
-        _, anh_nhi_phan = cv2.threshold(
-            anh_phong_to, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU
-        )
-        return anh_nhi_phan
+            anh_bgr = anh_bien_so
+
+        # Phóng to nhẹ nếu ảnh biển số cắt ra quá nhỏ để OCR dễ đọc
+        chieu_cao, chieu_rong = anh_bgr.shape[:2]
+        if chieu_rong > 0 and chieu_rong < 220:
+            ty_le = 220.0 / chieu_rong
+            anh_bgr = cv2.resize(
+                anh_bgr,
+                (int(chieu_rong * ty_le), int(chieu_cao * ty_le)),
+                interpolation=cv2.INTER_CUBIC,
+            )
+        return anh_bgr
+
+    def _doc_bang_yolo(self, anh_bgr):
+        ket_qua = self.mo_hinh(anh_bgr, verbose=False)
+        cac_ky_tu = []
+
+        for dong in ket_qua:
+            if dong.boxes is None or dong.boxes.xyxy is None:
+                continue
+            ten_lop = dong.names or getattr(self.mo_hinh, "names", {}) or {}
+            boxes = dong.boxes.xyxy.tolist()
+            confs = dong.boxes.conf.tolist() if dong.boxes.conf is not None else [0.0] * len(boxes)
+            classes = dong.boxes.cls.tolist() if dong.boxes.cls is not None else [0] * len(boxes)
+
+            for hop, conf, cls_id in zip(boxes, confs, classes):
+                x1, y1, x2, y2 = hop[:4]
+                nhan = str(ten_lop.get(int(cls_id), "")).strip()
+                if nhan:
+                    cac_ky_tu.append({
+                        "cx": (x1 + x2) / 2.0,
+                        "cy": (y1 + y2) / 2.0,
+                        "h": max(1.0, y2 - y1),
+                        "ky_tu": nhan,
+                        "conf": float(conf),
+                    })
+
+        if not cac_ky_tu:
+            return "", 0.0
+
+        chieu_cao_tb = sum(item["h"] for item in cac_ky_tu) / len(cac_ky_tu)
+        cac_ky_tu.sort(key=lambda item: (int(item["cy"] // max(10.0, chieu_cao_tb * 0.6)), item["cx"]))
+
+        chuoi_tho = "".join(item["ky_tu"] for item in cac_ky_tu)
+        do_tin_cay = sum(item["conf"] for item in cac_ky_tu) / len(cac_ky_tu)
+        return chuoi_tho, round(float(do_tin_cay), 4)
+
+    def _doc_bang_paddle(self, anh_bgr):
+        anh_rgb = cv2.cvtColor(anh_bgr, cv2.COLOR_BGR2RGB)
+        try:
+            ket_qua = self.mo_hinh.ocr(anh_rgb)
+        except Exception:
+            return "", 0.0
+
+        chuoi_gop = []
+        diem_gop = []
+
+        for trang in ket_qua or []:
+            if not trang:
+                continue
+            if isinstance(trang, dict):
+                texts = trang.get("rec_texts") or []
+                scores = trang.get("rec_scores") or []
+                for idx, txt in enumerate(texts):
+                    if txt:
+                        chuoi_gop.append(str(txt))
+                        diem_gop.append(float(scores[idx]) if idx < len(scores) else 0.0)
+                continue
+
+            for dong in trang:
+                if isinstance(dong, (list, tuple)) and len(dong) >= 2 and isinstance(dong[1], (list, tuple)):
+                    chuoi_gop.append(str(dong[1][0]))
+                    diem_gop.append(float(dong[1][1]))
+
+        chuoi_tho = " ".join(chuoi_gop).strip()
+        do_tin_cay = sum(diem_gop) / len(diem_gop) if diem_gop else 0.0
+        return chuoi_tho, round(float(do_tin_cay), 4)
 
     def doc_ky_tu(self, anh_bien_so):
         """Trả về (chuoi_tho, do_tin_cay)."""
-        if anh_bien_so is None:
+        anh_sach = self._chuan_bi_anh_ocr(anh_bien_so)
+        if anh_sach is None or self.mo_hinh is None:
             return "", 0.0
 
-        anh_sach = self._chuan_bi_anh_ocr(anh_bien_so)
+        if self.loai_mo_hinh == "yolo":
+            return self._doc_bang_yolo(anh_sach)
 
-        if self.loai_mo_hinh == "paddle" and self.mo_hinh is not None:
-            anh_rgb = cv2.cvtColor(anh_sach, cv2.COLOR_GRAY2RGB)
-            ket_qua = self.mo_hinh.ocr(anh_rgb, cls=True)
-            chuoi_gop = []
-            diem_gop = []
-            for trang in ket_qua or []:
-                for dong in trang or []:
-                    if len(dong) >= 2 and dong[1]:
-                        chuoi_gop.append(str(dong[1][0]))
-                        diem_gop.append(float(dong[1][1]))
-            chuoi_tho = " ".join(chuoi_gop).strip()
-            do_tin_cay = sum(diem_gop) / len(diem_gop) if diem_gop else 0.0
-            return chuoi_tho, round(do_tin_cay, 4)
+        if self.loai_mo_hinh == "paddle":
+            return self._doc_bang_paddle(anh_sach)
 
-        if self.loai_mo_hinh == "torch" and self.mo_hinh is not None:
-            import torch
-            mang_anh = anh_sach.astype(np.float32) / 255.0
-            tensor_anh = torch.from_numpy(mang_anh).unsqueeze(0).unsqueeze(0)
-            with torch.no_grad():
-                dau_ra = self.mo_hinh(tensor_anh)
-            if isinstance(dau_ra, tuple) and len(dau_ra) >= 2:
-                return str(dau_ra[0]), float(dau_ra[1])
-            return str(dau_ra), 0.75
-
-        # Khi chưa gắn model/weight thực tế, trả về chuỗi rỗng để giao diện có thể nhập tay xác nhận
         return "", 0.0
