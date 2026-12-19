@@ -101,6 +101,17 @@ def luu_xe_vao(bien_so, loai_xe, ma_nv_truc, thoi_gian_vao=None):
             "xe_cho": trang_thai_khoa["xe_cho"],
         }
     xe = dam_bao_ton_tai_xe(bien_so, loai_xe)
+    luot_gui_dang_gui = lay_luot_gui_dang_gui_theo_xe(xe["MaXe"])
+    if luot_gui_dang_gui is not None:
+        khu_vuc_hien_tai = lay_mot_khu_vuc(luot_gui_dang_gui.get("MaKV")) if luot_gui_dang_gui.get("MaKV") else None
+        vi_tri_hien_tai = khu_vuc_hien_tai.get("TenKV") if khu_vuc_hien_tai else "đang chờ xếp khu"
+        return {
+            "thanh_cong": False,
+            "bi_khoa": False,
+            "thong_bao": f"Xe {xe['BienSo']} vẫn đang gửi tại {vi_tri_hien_tai}.",
+            "luot_gui": None,
+            "xe_cho": luot_gui_dang_gui,
+        }
     ma_dg, muc_phi_ngay = tinh_tien_vao_theo_ngay(loai_xe)
     thoi_diem_vao = _lay_thoi_diem_hien_tai(thoi_gian_vao)
     thong_tin_lg = {

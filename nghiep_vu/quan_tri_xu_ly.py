@@ -16,6 +16,7 @@ from du_lieu.kho_khu_vuc import (
     xoa_tang_db,
 )
 from du_lieu.kho_nhan_vien import (
+    cap_nhat_phan_cong_tang_db,
     lay_phan_cong_theo_nv,
     lay_tat_ca_nhan_vien,
     luu_phan_cong_tang,
@@ -116,7 +117,7 @@ def them_nv(du_lieu):
             "MaNV": ma_nv,
             "MaTang": ma_tang,
             "NgayBatDau": hom_nay,
-            "NgayKetThuc": hom_nay,
+            "NgayKetThuc": None,
         }
         luu_phan_cong_tang(thong_tin_pc)
     return {"thanh_cong": True, "thong_bao": "Them nhan vien thanh cong.", "MaNV": ma_nv}
@@ -140,14 +141,14 @@ def sua_nv(ma_nv, du_lieu):
     ma_tang = du_lieu.get("MaTang")
     if ma_tang:
         hom_nay = datetime.now()
-        thong_tin_pc = {
-            "MaPC": _tao_ma_quan_tri("PC"),
-            "MaNV": ma_nv,
-            "MaTang": ma_tang,
-            "NgayBatDau": hom_nay,
-            "NgayKetThuc": hom_nay,
-        }
-        luu_phan_cong_tang(thong_tin_pc)
+        ok_phan_cong = cap_nhat_phan_cong_tang_db(
+            ma_nv,
+            ma_tang,
+            _tao_ma_quan_tri("PC"),
+            hom_nay.date(),
+        )
+        if not ok_phan_cong:
+            return {"thanh_cong": False, "thong_bao": "Cập nhật tầng phụ trách thất bại."}
     return {"thanh_cong": True, "thong_bao": "Cap nhat nhan vien thanh cong."}
 
 def xoa_nv(ma_nv):

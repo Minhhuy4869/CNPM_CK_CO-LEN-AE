@@ -1,4 +1,4 @@
-from du_lieu.ket_noi_db import lay_mot_dong, lay_nhieu_dong, thuc_thi_ghi
+from du_lieu.ket_noi_db import lay_mot_dong, lay_nhieu_dong, mo_ket_noi_db, thuc_thi_ghi
 
 def tim_nhan_vien_theo_tai_khoan(tai_khoan):
     #Chỉ lấy đúng 6 cột này từ bảng NhanVien, where là điều kiện lọc, limit 1 là chỉ lấy tối đa 1 dòng đầu tiên tìm được
@@ -69,7 +69,15 @@ def lay_phan_cong_theo_nv(ma_nv):
         SELECT "MaPC", "MaNV", "MaTang", "NgayBatDau", "NgayKetThuc"
         FROM "PhanCong"
         WHERE "MaNV" = %s
-        ORDER BY "NgayBatDau" DESC
+        ORDER BY
+            CASE
+                WHEN "NgayBatDau" <= CURRENT_DATE
+                 AND ("NgayKetThuc" IS NULL OR "NgayKetThuc" >= CURRENT_DATE)
+                THEN 0
+                ELSE 1
+            END,
+            "NgayBatDau" DESC,
+            "MaPC" DESC
     """
     return lay_nhieu_dong(sql, (ma_nv,))
 
@@ -86,3 +94,72 @@ def luu_phan_cong_tang(thong_tin_pc): # thong_tin_pc là dict chứa thông tin 
         thong_tin_pc["NgayKetThuc"],
     )
     return thuc_thi_ghi(sql, tham_so)
+
+def cap_nhat_phan_cong_tang_db(ma_nv, ma_tang, ma_pc_moi, ngay_bat_dau):
+    ket_noi = None
+    con_tro = None
+    try:
+        ket_noi = mo_ket_noi_db()
+        con_tro = ket_noi.cursor()
+        con_tro.execute(
+            """
+            SELECT "MaPC", "NgayBatDau"
+            FROM "PhanCong"
+            WHERE "MaNV" = %s
+              AND "NgayBatDau" = %s
+              AND ("NgayKetThuc" IS NULL OR "NgayKetThuc" >= %s)
+            ORDER BY "NgayBatDau" DESC, "MaPC" DESC
+            FOR UPDATE
+            """,
+            (ma_nv, ngay_bat_dau, ngay_bat_dau),
+        )
+        phan_cong_trong_ngay = con_tro.fetchall()
+
+        con_tro.execute(
+            """
+            UPDATE "PhanCong"
+            SET "NgayKetThuc" = %s - 1
+            WHERE "MaNV" = %s
+              AND "NgayBatDau" < %s
+              AND ("NgayKetThuc" IS NULL OR "NgayKetThuc" >= %s)
+            """,
+            (ngay_bat_dau, ma_nv, ngay_bat_dau, ngay_bat_dau),
+        )
+
+        if phan_cong_trong_ngay:
+            ma_pc_giu = phan_cong_trong_ngay[0][0]
+            ma_pc_trung = [row[0] for row in phan_cong_trong_ngay[1:]]
+            con_tro.execute(
+                """
+                UPDATE "PhanCong"
+                SET "MaTang" = %s, "NgayKetThuc" = NULL
+                WHERE "MaPC" = %s
+                """,
+                (ma_tang, ma_pc_giu),
+            )
+            if ma_pc_trung:
+                con_tro.execute(
+                    'DELETE FROM "PhanCong" WHERE "MaPC" = ANY(%s)',
+                    (ma_pc_trung,),
+                )
+        else:
+            con_tro.execute(
+                """
+                INSERT INTO "PhanCong" ("MaPC", "MaNV", "MaTang", "NgayBatDau", "NgayKetThuc")
+                VALUES (%s, %s, %s, %s, NULL)
+                """,
+                (ma_pc_moi, ma_nv, ma_tang, ngay_bat_dau),
+            )
+
+        ket_noi.commit()
+        return True
+    except Exception as loi:
+        print("Loi cap_nhat_phan_cong_tang_db:", loi)
+        if ket_noi is not None:
+            ket_noi.rollback()
+        return False
+    finally:
+        if con_tro is not None:
+            con_tro.close()
+        if ket_noi is not None:
+            ket_noi.close()
