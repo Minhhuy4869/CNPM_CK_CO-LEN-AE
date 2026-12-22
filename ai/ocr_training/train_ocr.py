@@ -1,137 +1,115 @@
 import argparse
-import glob
-import importlib.util
 import os
 import shutil
 import subprocess
 import sys
 
-from ai.ocr_training.dataset_ocr import chuan_bi_du_lieu_fast_plate
+from ai.ocr_training.dataset_ocr import chuan_bi_du_lieu_paddle
 from config import cau_hinh
 
 
 def parse_args():
-    parser = argparse.ArgumentParser(description="Huấn luyện fast-plate-ocr trên dữ liệu biển số Việt Nam.")
+    parser = argparse.ArgumentParser(description="Fine-tune và xuất đè về đúng đường dẫn A.")
     parser.add_argument("--train-txt", default=cau_hinh.OCR_TRAIN_TXT)
     parser.add_argument("--val-txt", default=cau_hinh.OCR_VAL_TXT)
     parser.add_argument("--img-root", default=cau_hinh.OCR_IMG_ROOT)
-    parser.add_argument("--charset-file", default=None)
     parser.add_argument("--data-dir", default=cau_hinh.OCR_DATA_DIR)
-    parser.add_argument("--save-dir", default=cau_hinh.OCR_SAVE_DIR)
-    parser.add_argument("--log-dir", default=cau_hinh.OCR_LOG_DIR)
-    parser.add_argument("--model", default=cau_hinh.OCR_MODEL)
-    parser.add_argument("--weights", default=cau_hinh.OCR_WEIGHTS_GOC or None, help="Checkpoint .keras để fine-tune.")
-    parser.add_argument("--plate-config-file", default=cau_hinh.OCR_PLATE_CONFIG_GOC or None, help="File YAML khớp checkpoint.")
-    parser.add_argument("--max-slots", type=int, default=0)
+    parser.add_argument("--repo-dir", default=cau_hinh.OCR_REPO_DIR)
+    parser.add_argument("--config", default=cau_hinh.OCR_TRAIN_CONFIG)
+    parser.add_argument("--pretrained", default=cau_hinh.OCR_PRETRAINED_MODEL)
     parser.add_argument("--epochs", type=int, default=cau_hinh.OCR_EPOCHS)
     parser.add_argument("--batch-size", type=int, default=cau_hinh.OCR_BATCH_SIZE)
     parser.add_argument("--lr", type=float, default=cau_hinh.OCR_LR)
-    parser.add_argument("--img-height", type=int, default=cau_hinh.OCR_IMG_HEIGHT)
-    parser.add_argument("--img-width", type=int, default=cau_hinh.OCR_IMG_WIDTH)
-    parser.add_argument("--seed", type=int, default=cau_hinh.OCR_SEED)
+    parser.add_argument("--max-text-length", type=int, default=cau_hinh.OCR_MAX_TEXT_LENGTH)
+    parser.add_argument("--use-space-char", action="store_true")
     parser.add_argument("--bo-chu-d", action="store_true")
-    parser.add_argument("--dry-run", action="store_true", help="Chỉ kiểm tra dữ liệu và in lệnh CLI.")
+    parser.add_argument("--dry-run", action="store_true")
     return parser.parse_args()
 
 
-def _chon_module_train():
-    for mod in ("fast_plate_ocr.cli.train", "fast_plate_ocr.train"):
-        if importlib.util.find_spec(mod) is not None:
-            return mod
-    return "fast_plate_ocr.train"
-
-
-def _dong_bo_ve_duong_dan_a(save_dir, generated_config_path, explicit_config_path):
-    target_weights = os.path.abspath(cau_hinh.DUONG_DAN_WEIGHT_OCR)
-    cac_file_keras = [
-        p for p in glob.glob(os.path.join(save_dir, "*.keras"))
-        if os.path.abspath(p) != target_weights
-    ]
-    if cac_file_keras:
-        file_moi_nhat = max(cac_file_keras, key=os.path.getmtime)
-        os.makedirs(os.path.dirname(target_weights) or ".", exist_ok=True)
-        shutil.copy2(file_moi_nhat, target_weights)
-        print(f"Đã ghi đè trọng số mới ({os.path.basename(file_moi_nhat)}) -> {cau_hinh.DUONG_DAN_WEIGHT_OCR}")
-
-    target_config = os.path.abspath(cau_hinh.DUONG_DAN_CONFIG_OCR)
-    source_config = (
-        explicit_config_path
-        if (explicit_config_path and os.path.isfile(explicit_config_path))
-        else generated_config_path
-    )
-    if source_config and os.path.isfile(source_config):
-        if os.path.abspath(source_config) != target_config:
-            os.makedirs(os.path.dirname(target_config) or ".", exist_ok=True)
-            shutil.copy2(source_config, target_config)
-            print(f"Đã đồng bộ plate_config.yaml -> {cau_hinh.DUONG_DAN_CONFIG_OCR}")
+def _tim_checkpoint(ckpt_dir):
+    for ten in ("best_accuracy", "latest"):
+        duong_dan = os.path.join(ckpt_dir, ten)
+        if os.path.exists(duong_dan + ".pdparams"):
+            return duong_dan
+    return os.path.join(ckpt_dir, "best_accuracy")
 
 
 def main():
     args = parse_args()
-    os.makedirs(args.save_dir, exist_ok=True)
-    os.makedirs(args.log_dir, exist_ok=True)
+    duong_dan_a = cau_hinh.DUONG_DAN_WEIGHT_OCR
+    ckpt_dir = os.path.join(duong_dan_a, "_ckpt")
+    export_dir = os.path.join(duong_dan_a, "_export")
+    os.makedirs(ckpt_dir, exist_ok=True)
+    os.makedirs(export_dir, exist_ok=True)
 
-    info = chuan_bi_du_lieu_fast_plate(
+    thong_tin = chuan_bi_du_lieu_paddle(
         train_txt=args.train_txt,
         val_txt=args.val_txt,
         img_root=args.img_root,
         out_dir=args.data_dir,
-        charset_file=args.charset_file,
         giu_chu_d=not args.bo_chu_d,
-        img_height=args.img_height,
-        img_width=args.img_width,
-        max_slots_override=args.max_slots or None,
     )
 
-    config_path = args.plate_config_file
-    if not config_path or not os.path.isfile(config_path):
-        config_path = info["plate_config"]
+    use_space = "True" if (args.use_space_char or cau_hinh.OCR_USE_SPACE_CHAR) else "False"
+    dict_path = os.path.abspath(thong_tin["dict_file"])
+    train_label = os.path.abspath(thong_tin["train_label"])
+    val_label = os.path.abspath(thong_tin["val_label"])
 
-    weights_path = args.weights
-    if weights_path and not os.path.isfile(weights_path):
-        print(f"CẢNH BÁO: Không thấy {weights_path}, sẽ train từ mặc định của fast-plate-ocr.")
-        weights_path = None
-
-    print(
-        f"Train: {info['train_count']} mẫu | Val: {info['val_count']} mẫu | "
-        f"max_label_len={info['max_label_len']} | slots={info['max_plate_slots']}"
-    )
-
-    train_module = _chon_module_train()
-    cmd = [
+    train_script = os.path.join(args.repo_dir, "tools", "train.py")
+    lenh_train = [
         sys.executable,
-        "-m",
-        train_module,
-        "train",
-        "--annotations",
-        info["train_csv"],
-        "--val-annotations",
-        info["val_csv"],
-        "--plate-config-file",
-        config_path,
-        "--model",
-        args.model,
-        "--epochs",
-        str(args.epochs),
-        "--batch-size",
-        str(args.batch_size),
-        "--lr",
-        str(args.lr),
-        "--seed",
-        str(args.seed),
-        "--output-dir",
-        args.save_dir,
+        train_script,
+        "-c",
+        args.config,
+        "-o",
+        f"Global.pretrained_model={args.pretrained}",
+        f"Global.save_model_dir={ckpt_dir}",
+        f"Global.epoch_num={args.epochs}",
+        f"Global.character_dict_path={dict_path}",
+        f"Global.use_space_char={use_space}",
+        f"Global.max_text_length={args.max_text_length}",
+        f"Train.loader.batch_size_per_card={args.batch_size}",
+        f"Train.dataset.label_file_list=[{train_label}]",
+        f"Eval.dataset.label_file_list=[{val_label}]",
+        f"Optimizer.lr.learning_rate={args.lr}",
     ]
-    if weights_path:
-        cmd.extend(["--weights", weights_path])
 
-    print("Lệnh CLI:", " ".join(cmd))
+    ckpt_path = _tim_checkpoint(ckpt_dir)
+    export_script = os.path.join(args.repo_dir, "tools", "export_model.py")
+    lenh_export = [
+        sys.executable,
+        export_script,
+        "-c",
+        args.config,
+        "-o",
+        f"Global.pretrained_model={ckpt_path}",
+        f"Global.character_dict_path={dict_path}",
+        f"Global.use_space_char={use_space}",
+        f"Global.max_text_length={args.max_text_length}",
+        f"Global.save_inference_dir={export_dir}",
+    ]
+
+    print("Đường dẫn A:", duong_dan_a)
+    print("Lệnh train:", " ".join(lenh_train))
+    print("Lệnh export:", " ".join(lenh_export))
     if args.dry_run:
         return
 
-    subprocess.run(cmd, check=True)
-    _dong_bo_ve_duong_dan_a(args.save_dir, info["plate_config"], args.plate_config_file)
+    subprocess.run(lenh_train, check=True)
 
+    ckpt_sau_train = _tim_checkpoint(ckpt_dir)
+    lenh_export[lenh_export.index(f"Global.pretrained_model={ckpt_path}")] = (
+        f"Global.pretrained_model={ckpt_sau_train}"
+    )
+    subprocess.run(lenh_export, check=True)
 
-if __name__ == "__main__":
-    main()
+    # Đưa file inference về thẳng A, xóa thư mục tạm để không nhầm bản
+    for ten_file in os.listdir(export_dir):
+        src = os.path.join(export_dir, ten_file)
+        if os.path.isfile(src):
+            shutil.copy2(src, os.path.join(duong_dan_a, ten_file))
+
+    shutil.rmtree(ckpt_dir, ignore_errors=True)
+    shutil.rmtree(export_dir, ignore_errors=True)
+    print("Xong, đã quy về đúng:", duong_dan_a)
