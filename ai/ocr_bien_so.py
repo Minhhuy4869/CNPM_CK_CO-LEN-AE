@@ -1,3 +1,4 @@
+import inspect
 import logging
 import os
 import cv2
@@ -23,18 +24,24 @@ class OcrBienSo:
         try:
             from fast_plate_ocr import LicensePlateRecognizer
 
-            kwargs = {"weights": self.duong_dan_model}
-            if self.config_path and os.path.isfile(self.config_path):
-                kwargs["plate_config_file"] = self.config_path
+            params = set(inspect.signature(LicensePlateRecognizer.__init__).parameters.keys())
+            kwargs = {}
 
-            try:
+            for ten_tham_so in ("weights", "model_path", "keras_model_path", "onnx_model_path", "model"):
+                if ten_tham_so in params:
+                    kwargs[ten_tham_so] = self.duong_dan_model
+                    break
+
+            if self.config_path and os.path.isfile(self.config_path):
+                for ten_cfg in ("plate_config_file", "config_file", "config_path", "plate_config"):
+                    if ten_cfg in params:
+                        kwargs[ten_cfg] = self.config_path
+                        break
+
+            if kwargs:
                 self.bo_nhan_dien = LicensePlateRecognizer(**kwargs)
-            except TypeError:
-                # Fallback cho bản 1.1.0 nếu tên tham số config khác
-                kwargs.pop("plate_config_file", None)
-                if self.config_path and os.path.isfile(self.config_path):
-                    kwargs["config_file"] = self.config_path
-                self.bo_nhan_dien = LicensePlateRecognizer(**kwargs)
+            else:
+                self.bo_nhan_dien = LicensePlateRecognizer(self.duong_dan_model)
 
             config = getattr(self.bo_nhan_dien, "config", None)
             if config is not None:
