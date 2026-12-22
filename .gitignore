@@ -7,13 +7,6 @@ __pycache__/
 *.py[cod]
 *.egg-info/
 
-# Dữ liệu huấn luyện OCR & file weight nặng
-ocr_data/
-models/**/*.pt
-models/**/*.pth
-models/**/*.onnx
-models/**/*.h5
-
 # Ảnh biển số chụp thực tế & file tạm
 giao_dien/static/anh_bien_so/*
 !giao_dien/static/anh_bien_so/.gitkeep
