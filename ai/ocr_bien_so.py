@@ -1,87 +1,98 @@
+import logging
 import os
 import cv2
+import numpy as np
+
+logger = logging.getLogger(__name__)
 
 
 class OcrBienSo:
-    def __init__(self, duong_dan_model, duong_dan_bang_ky_tu=None):
+    def __init__(self, duong_dan_model, duong_dan_bang_ky_tu=None, config_path=None):
         self.duong_dan_model = duong_dan_model
         self.duong_dan_bang_ky_tu = duong_dan_bang_ky_tu
-        self.mo_hinh = None
-        self.loai_mo_hinh = None
+        self.config_path = config_path
+        self.bo_nhan_dien = None
+        self.pad_char = "_"
         self._nap_mo_hinh()
 
     def _nap_mo_hinh(self):
-        # Chỉ nạp trọng số .pt bằng Ultralytics YOLO (đã bỏ hoàn toàn PaddleOCR)
-        if self.duong_dan_model and os.path.isfile(self.duong_dan_model):
-            try:
-                from ultralytics import YOLO
+        if not self.duong_dan_model or not os.path.exists(self.duong_dan_model):
+            logger.warning("Không tìm thấy weight OCR: %s", self.duong_dan_model)
+            return
 
-                self.mo_hinh = YOLO(self.duong_dan_model)
-                self.loai_mo_hinh = "yolo"
-            except Exception:
-                self.mo_hinh = None
-                self.loai_mo_hinh = None
+        try:
+            from fast_plate_ocr import LicensePlateRecognizer
+
+            kwargs = {"weights": self.duong_dan_model}
+            if self.config_path and os.path.isfile(self.config_path):
+                kwargs["plate_config_file"] = self.config_path
+
+            self.bo_nhan_dien = LicensePlateRecognizer(**kwargs)
+            config = getattr(self.bo_nhan_dien, "config", None)
+            if config is not None:
+                self.pad_char = getattr(config, "pad_char", "_")
+        except Exception:
+            logger.exception("Lỗi khởi tạo fast-plate-ocr với weights=%s, config=%s", self.duong_dan_model, self.config_path)
+            self.bo_nhan_dien = None
 
     def _chuan_bi_anh_ocr(self, anh_bien_so):
-        if anh_bien_so is None:
+        if anh_bien_so is None or not isinstance(anh_bien_so, np.ndarray) or anh_bien_so.size == 0:
             return None
-        if len(anh_bien_so.shape) == 2:
+
+        if anh_bien_so.ndim == 2:
             anh_bgr = cv2.cvtColor(anh_bien_so, cv2.COLOR_GRAY2BGR)
+        elif anh_bien_so.shape[2] == 4:
+            anh_bgr = cv2.cvtColor(anh_bien_so, cv2.COLOR_BGRA2BGR)
         else:
             anh_bgr = anh_bien_so
 
-        # Phóng to nhẹ nếu ảnh biển số cắt ra quá nhỏ để OCR dễ đọc
         chieu_cao, chieu_rong = anh_bgr.shape[:2]
         if chieu_rong > 0 and chieu_rong < 220:
             ty_le = 220.0 / chieu_rong
             anh_bgr = cv2.resize(
                 anh_bgr,
-                (int(chieu_rong * ty_le), int(chieu_cao * ty_le)),
+                (int(round(chieu_rong * ty_le)), int(round(chieu_cao * ty_le))),
                 interpolation=cv2.INTER_CUBIC,
             )
         return anh_bgr
 
-    def _doc_bang_yolo(self, anh_bgr):
-        ket_qua = self.mo_hinh(anh_bgr, verbose=False)
-        cac_ky_tu = []
-
-        for dong in ket_qua:
-            if dong.boxes is None or dong.boxes.xyxy is None:
-                continue
-            ten_lop = dong.names or getattr(self.mo_hinh, "names", {}) or {}
-            boxes = dong.boxes.xyxy.tolist()
-            confs = dong.boxes.conf.tolist() if dong.boxes.conf is not None else [0.0] * len(boxes)
-            classes = dong.boxes.cls.tolist() if dong.boxes.cls is not None else [0] * len(boxes)
-
-            for hop, conf, cls_id in zip(boxes, confs, classes):
-                x1, y1, x2, y2 = hop[:4]
-                nhan = str(ten_lop.get(int(cls_id), "")).strip()
-                if nhan:
-                    cac_ky_tu.append({
-                        "cx": (x1 + x2) / 2.0,
-                        "cy": (y1 + y2) / 2.0,
-                        "h": max(1.0, y2 - y1),
-                        "ky_tu": nhan,
-                        "conf": float(conf),
-                    })
-
-        if not cac_ky_tu:
-            return "", 0.0
-
-        chieu_cao_tb = sum(item["h"] for item in cac_ky_tu) / len(cac_ky_tu)
-        cac_ky_tu.sort(key=lambda item: (int(item["cy"] // max(10.0, chieu_cao_tb * 0.6)), item["cx"]))
-
-        chuoi_tho = "".join(item["ky_tu"] for item in cac_ky_tu)
-        do_tin_cay = sum(item["conf"] for item in cac_ky_tu) / len(cac_ky_tu)
-        return chuoi_tho, round(float(do_tin_cay), 4)
+    def _tach_ket_qua_run(self, ket_qua):
+        if ket_qua is None:
+            return [], None
+        if isinstance(ket_qua, tuple) and len(ket_qua) == 2:
+            return ket_qua[0], ket_qua[1]
+        return ket_qua, None
 
     def doc_ky_tu(self, anh_bien_so):
         """Trả về (chuoi_tho, do_tin_cay)."""
         anh_sach = self._chuan_bi_anh_ocr(anh_bien_so)
-        if anh_sach is None or self.mo_hinh is None:
+        if anh_sach is None or self.bo_nhan_dien is None:
             return "", 0.0
 
-        if self.loai_mo_hinh == "yolo":
-            return self._doc_bang_yolo(anh_sach)
+        try:
+            raw = self.bo_nhan_dien.run(anh_sach, return_confidence=True)
+        except TypeError:
+            raw = self.bo_nhan_dien.run(anh_sach)
+        except Exception:
+            logger.exception("Lỗi khi chạy OCR suy luận")
+            return "", 0.0
 
-        return "", 0.0
+        bien_so_list, xac_suat = self._tach_ket_qua_run(raw)
+        if not bien_so_list:
+            return "", 0.0
+
+        chuoi_tho = str(bien_so_list[0]).replace(self.pad_char, "").strip()
+        if not chuoi_tho:
+            return "", 0.0
+
+        do_tin_cay = 0.0
+        if xac_suat is not None:
+            arr = np.asarray(xac_suat, dtype=np.float32)
+            if arr.ndim > 1:
+                arr = arr[0]
+            if arr.size >= len(chuoi_tho):
+                arr = arr[: len(chuoi_tho)]
+            if arr.size > 0:
+                do_tin_cay = float(np.mean(arr))
+
+        return chuoi_tho, round(max(0.0, min(1.0, do_tin_cay)), 4)

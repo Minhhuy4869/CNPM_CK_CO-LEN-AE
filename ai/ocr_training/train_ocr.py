@@ -1,156 +1,33 @@
 import argparse
-import csv
 import os
-import time
-import torch
-import torch.nn as nn
-from torch.utils.data import DataLoader
+import subprocess
+import sys
 
-from ai.ocr_training.dataset_ocr import (
-    DatasetBienSoOCR,
-    doc_bang_ky_tu,
-    gop_batch_ocr,
-)
-
-
-class MoHinhCRNN(nn.Module):
-    """Mô hình CRNN (CNN + BiLSTM + Linear) dùng với CTC Loss."""
-
-    def __init__(self, so_lop, so_kenh_vao=1, hidden_size=256):
-        super().__init__()
-
-        self.cnn = nn.Sequential(
-            nn.Conv2d(so_kenh_vao, 64, kernel_size=3, stride=1, padding=1),
-            nn.BatchNorm2d(64),
-            nn.ReLU(inplace=True),
-            nn.MaxPool2d(kernel_size=2, stride=2),  # H/2, W/2
-
-            nn.Conv2d(64, 128, kernel_size=3, stride=1, padding=1),
-            nn.BatchNorm2d(128),
-            nn.ReLU(inplace=True),
-            nn.MaxPool2d(kernel_size=2, stride=2),  # H/4, W/4
-
-            nn.Conv2d(128, 256, kernel_size=3, stride=1, padding=1),
-            nn.BatchNorm2d(256),
-            nn.ReLU(inplace=True),
-            nn.Conv2d(256, 256, kernel_size=3, stride=1, padding=1),
-            nn.BatchNorm2d(256),
-            nn.ReLU(inplace=True),
-            nn.MaxPool2d(kernel_size=(2, 1), stride=(2, 1)),  # H/8, W/4
-
-            nn.Conv2d(256, 512, kernel_size=3, stride=1, padding=1),
-            nn.BatchNorm2d(512),
-            nn.ReLU(inplace=True),
-            nn.MaxPool2d(kernel_size=(2, 1), stride=(2, 1)),  # H/16, W/4
-
-            nn.Conv2d(512, 512, kernel_size=2, stride=1, padding=0),
-            nn.BatchNorm2d(512),
-            nn.ReLU(inplace=True),
-        )
-
-        self.rnn = nn.LSTM(
-            input_size=512,
-            hidden_size=hidden_size,
-            num_layers=2,
-            bidirectional=True,
-            batch_first=False,
-            dropout=0.2,
-        )
-        self.bo_phan_loai = nn.Linear(hidden_size * 2, so_lop)
-
-    def forward(self, x):
-        # x: [B, 1, 32, W]
-        dac_trung = self.cnn(x)  # [B, 512, 1, W']
-        dac_trung = dac_trung.squeeze(2)  # [B, 512, W']
-        dac_trung = dac_trung.permute(2, 0, 1)  # [W', B, 512] -> chuỗi theo thời gian
-
-        chuoi_rnn, _ = self.rnn(dac_trung)  # [W', B, 2*hidden]
-        logits = self.bo_phan_loai(chuoi_rnn)  # [W', B, so_lop]
-        return logits
-
-
-def giai_ma_ctc_tham_lam(logits, idx_to_char):
-    """Giải mã CTC đơn giản (greedy decoding): gộp ký tự lặp và bỏ blank (0)."""
-    chi_so_du_doan = torch.argmax(logits, dim=2)  # [T, B]
-    chi_so_du_doan = chi_so_du_doan.permute(1, 0).detach().cpu().tolist()  # [B, T]
-
-    danh_sach_chuoi = []
-    for chuoi_idx in chi_so_du_doan:
-        ky_tu_da_chon = []
-        idx_truoc = 0
-        for idx in chuoi_idx:
-            if idx != 0 and idx != idx_truoc:
-                if idx in idx_to_char:
-                    ky_tu_da_chon.append(idx_to_char[idx])
-            idx_truoc = idx
-        danh_sach_chuoi.append("".join(ky_tu_da_chon))
-
-    return danh_sach_chuoi
-
-
-def tao_idx_to_char(bang_ky_tu):
-    bang_anh_xa = {}
-    vi_tri = 1
-    for ky_tu in bang_ky_tu:
-        bang_anh_xa[vi_tri] = ky_tu
-        vi_tri = vi_tri + 1
-    return bang_anh_xa
-
-
-def danh_gia_nhanh(mo_hinh, loader_val, ham_loss, thiet_bi, idx_to_char):
-    mo_hinh.eval()
-    tong_loss = 0.0
-    so_batch = 0
-    so_dung_tuyet_doi = 0
-    tong_mau = 0
-
-    with torch.no_grad():
-        for batch_anh, batch_nhan, do_dai_nhan, chuoi_goc, _ in loader_val:
-            batch_anh = batch_anh.to(thiet_bi)
-            batch_nhan = batch_nhan.to(thiet_bi)
-            do_dai_nhan = do_dai_nhan.to(thiet_bi)
-
-            logits = mo_hinh(batch_anh)  # [T, B, C]
-            log_probs = torch.log_softmax(logits, dim=2)
-
-            so_buoc_thoi_gian = logits.size(0)
-            kich_thuoc_batch = logits.size(1)
-            do_dai_dau_ra = torch.full(
-                size=(kich_thuoc_batch,),
-                fill_value=so_buoc_thoi_gian,
-                dtype=torch.long,
-                device=thiet_bi,
-            )
-
-            loss = ham_loss(log_probs, batch_nhan, do_dai_dau_ra, do_dai_nhan)
-            tong_loss = tong_loss + float(loss.item())
-            so_batch = so_batch + 1
-
-            chuoi_du_doan = giai_ma_ctc_tham_lam(logits, idx_to_char)
-            for idx in range(len(chuoi_goc)):
-                tong_mau = tong_mau + 1
-                if chuoi_du_doan[idx] == chuoi_goc[idx]:
-                    so_dung_tuyet_doi = so_dung_tuyet_doi + 1
-
-    val_loss = tong_loss / max(1, so_batch)
-    val_acc = (so_dung_tuyet_doi / max(1, tong_mau)) * 100.0
-    return val_loss, val_acc
+from ai.ocr_training.dataset_ocr import chuan_bi_du_lieu_fast_plate
+from config import cau_hinh
 
 
 def parse_args():
-    parser = argparse.ArgumentParser(description="Huấn luyện CRNN + CTC cho OCR biển số.")
-    parser.add_argument("--train-txt", default="ocr_data/labels/train.txt")
-    parser.add_argument("--val-txt", default="ocr_data/labels/val.txt")
-    parser.add_argument("--img-root", default="ocr_data")
-    parser.add_argument("--charset-file", default="ocr_data/labels/charset.txt")
-    parser.add_argument("--save-dir", default="models/ocr")
-    parser.add_argument("--log-dir", default="outputs/ocr_eval")
-    parser.add_argument("--epochs", type=int, default=20)
-    parser.add_argument("--batch-size", type=int, default=64)
-    parser.add_argument("--lr", type=float, default=1e-3)
-    parser.add_argument("--img-height", type=int, default=32)
-    parser.add_argument("--img-width", type=int, default=128)
-    parser.add_argument("--num-workers", type=int, default=0)
+    parser = argparse.ArgumentParser(description="Huấn luyện fast-plate-ocr trên dữ liệu biển số Việt Nam.")
+    parser.add_argument("--train-txt", default=cau_hinh.OCR_TRAIN_TXT)
+    parser.add_argument("--val-txt", default=cau_hinh.OCR_VAL_TXT)
+    parser.add_argument("--img-root", default=cau_hinh.OCR_IMG_ROOT)
+    parser.add_argument("--charset-file", default=None)
+    parser.add_argument("--data-dir", default=cau_hinh.OCR_DATA_DIR)
+    parser.add_argument("--save-dir", default=cau_hinh.OCR_SAVE_DIR)
+    parser.add_argument("--log-dir", default=cau_hinh.OCR_LOG_DIR)
+    parser.add_argument("--model", default=cau_hinh.OCR_MODEL)
+    parser.add_argument("--weights", default=cau_hinh.OCR_WEIGHTS_GOC or None, help="Checkpoint .keras để fine-tune (phải khớp alphabet/slots).")
+    parser.add_argument("--plate-config-file", default=cau_hinh.OCR_PLATE_CONFIG_GOC or None, help="Dùng file YAML có sẵn thay vì tự sinh.")
+    parser.add_argument("--max-slots", type=int, default=0)
+    parser.add_argument("--epochs", type=int, default=cau_hinh.OCR_EPOCHS)
+    parser.add_argument("--batch-size", type=int, default=cau_hinh.OCR_BATCH_SIZE)
+    parser.add_argument("--lr", type=float, default=cau_hinh.OCR_LR)
+    parser.add_argument("--img-height", type=int, default=cau_hinh.OCR_IMG_HEIGHT)
+    parser.add_argument("--img-width", type=int, default=cau_hinh.OCR_IMG_WIDTH)
+    parser.add_argument("--seed", type=int, default=cau_hinh.OCR_SEED)
+    parser.add_argument("--bo-chu-d", action="store_true")
+    parser.add_argument("--dry-run", action="store_true", help="Chỉ kiểm tra dữ liệu và in lệnh CLI.")
     return parser.parse_args()
 
 
@@ -159,124 +36,61 @@ def main():
     os.makedirs(args.save_dir, exist_ok=True)
     os.makedirs(args.log_dir, exist_ok=True)
 
-    thiet_bi = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    print("Đang dùng thiết bị:", thiet_bi)
-
-    bang_ky_tu = doc_bang_ky_tu(args.charset_file, co_chu_d=False)
-    # Lưu bảng ký tự để lúc suy luận/đánh giá luôn đồng bộ
-    file_charset = open(args.charset_file, "w", encoding="utf-8")
-    for ky_tu in bang_ky_tu:
-        file_charset.write(ky_tu + "\n")
-    file_charset.close()
-
-    idx_to_char = tao_idx_to_char(bang_ky_tu)
-    so_lop = len(bang_ky_tu) + 1  # +1 cho CTC blank (index 0)
-
-    tap_train = DatasetBienSoOCR(
-        duong_dan_txt=args.train_txt,
-        thu_muc_goc_anh=args.img_root,
-        bang_ky_tu=bang_ky_tu,
-        chieu_cao=args.img_height,
-        chieu_rong=args.img_width,
-        la_tap_huan_luyen=True,
+    info = chuan_bi_du_lieu_fast_plate(
+        train_txt=args.train_txt,
+        val_txt=args.val_txt,
+        img_root=args.img_root,
+        out_dir=args.data_dir,
+        charset_file=args.charset_file,
+        giu_chu_d=not args.bo_chu_d,
+        img_height=args.img_height,
+        img_width=args.img_width,
+        max_slots_override=args.max_slots or None,
     )
-    tap_val = DatasetBienSoOCR(
-        duong_dan_txt=args.val_txt,
-        thu_muc_goc_anh=args.img_root,
-        bang_ky_tu=bang_ky_tu,
-        chieu_cao=args.img_height,
-        chieu_rong=args.img_width,
-        la_tap_huan_luyen=False,
-    )
+    config_path = args.plate_config_file or info["plate_config"]
 
-    print("Số mẫu train:", len(tap_train), "| Số mẫu val:", len(tap_val))
-
-    loader_train = DataLoader(
-        tap_train,
-        batch_size=args.batch_size,
-        shuffle=True,
-        num_workers=args.num_workers,
-        collate_fn=gop_batch_ocr,
-    )
-    loader_val = DataLoader(
-        tap_val,
-        batch_size=args.batch_size,
-        shuffle=False,
-        num_workers=args.num_workers,
-        collate_fn=gop_batch_ocr,
-    )
-
-    mo_hinh = MoHinhCRNN(so_lop=so_lop, so_kenh_vao=1, hidden_size=256).to(thiet_bi)
-    ham_loss = nn.CTCLoss(blank=0, zero_infinity=True)
-    toi_uu = torch.optim.Adam(mo_hinh.parameters(), lr=args.lr)
-
-    lich_su_file = open(os.path.join(args.log_dir, "train_history.csv"), "w", newline="", encoding="utf-8")
-    ghi_csv = csv.writer(lich_su_file)
-    ghi_csv.writerow(["epoch", "train_loss", "val_loss", "val_exact_acc", "seconds"])
-
-    val_acc_tot_nhat = -1.0
-
-    for epoch in range(1, args.epochs + 1):
-        bat_dau = time.time()
-        mo_hinh.train()
-
-        tong_train_loss = 0.0
-        so_batch = 0
-
-        for batch_anh, batch_nhan, do_dai_nhan, _, _ in loader_train:
-            batch_anh = batch_anh.to(thiet_bi)
-            batch_nhan = batch_nhan.to(thiet_bi)
-            do_dai_nhan = do_dai_nhan.to(thiet_bi)
-
-            toi_uu.zero_grad()
-            logits = mo_hinh(batch_anh)
-            log_probs = torch.log_softmax(logits, dim=2)
-
-            so_buoc_thoi_gian = logits.size(0)
-            kich_thuoc_batch = logits.size(1)
-            do_dai_dau_ra = torch.full(
-                size=(kich_thuoc_batch,),
-                fill_value=so_buoc_thoi_gian,
-                dtype=torch.long,
-                device=thiet_bi,
-            )
-
-            loss = ham_loss(log_probs, batch_nhan, do_dai_dau_ra, do_dai_nhan)
-            loss.backward()
-            torch.nn.utils.clip_grad_norm_(mo_hinh.parameters(), max_norm=5.0)
-            toi_uu.step()
-
-            tong_train_loss = tong_train_loss + float(loss.item())
-            so_batch = so_batch + 1
-
-        train_loss = tong_train_loss / max(1, so_batch)
-        val_loss, val_acc = danh_gia_nhanh(mo_hinh, loader_val, ham_loss, thiet_bi, idx_to_char)
-        thoi_gian = round(time.time() - bat_dau, 2)
-
+    if args.weights and not args.plate_config_file:
         print(
-            f"Epoch {epoch}/{args.epochs} | "
-            f"train_loss={train_loss:.4f} | val_loss={val_loss:.4f} | "
-            f"val_acc={val_acc:.2f}% | {thoi_gian}s"
+            "CẢNH BÁO: Bạn đang fine-tune với --weights nhưng dùng config tự sinh. "
+            "Hãy đảm bảo alphabet & max_plate_slots khớp checkpoint gốc."
         )
-        ghi_csv.writerow([epoch, round(train_loss, 4), round(val_loss, 4), round(val_acc, 2), thoi_gian])
-        lich_su_file.flush()
 
-        checkpoint = {
-            "epoch": epoch,
-            "model_state_dict": mo_hinh.state_dict(),
-            "charset": bang_ky_tu,
-            "img_height": args.img_height,
-            "img_width": args.img_width,
-            "val_acc": val_acc,
-        }
-        torch.save(checkpoint, os.path.join(args.save_dir, "last_crnn.pt"))
+    print(
+        f"Train: {info['train_count']} mẫu | Val: {info['val_count']} mẫu | "
+        f"max_label_len={info['max_label_len']} | slots={info['max_plate_slots']}"
+    )
 
-        if val_acc >= val_acc_tot_nhat:
-            val_acc_tot_nhat = val_acc
-            torch.save(checkpoint, os.path.join(args.save_dir, "best_crnn.pt"))
+    cmd = [
+        sys.executable,
+        "-m",
+        "fast_plate_ocr.train",
+        "train",
+        "--annotations",
+        info["train_csv"],
+        "--val-annotations",
+        info["val_csv"],
+        "--plate-config-file",
+        config_path,
+        "--model",
+        args.model,
+        "--epochs",
+        str(args.epochs),
+        "--batch-size",
+        str(args.batch_size),
+        "--lr",
+        str(args.lr),
+        "--seed",
+        str(args.seed),
+        "--output-dir",
+        args.save_dir,
+    ]
+    if args.weights:
+        cmd.extend(["--weights", args.weights])
 
-    lich_su_file.close()
-    print("Hoàn tất huấn luyện. Val exact acc cao nhất:", round(val_acc_tot_nhat, 2), "%")
+    print("Lệnh CLI:", " ".join(cmd))
+    if args.dry_run:
+        return
+    subprocess.run(cmd, check=True)
 
 
 if __name__ == "__main__":
