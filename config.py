@@ -15,13 +15,13 @@ class CauHinh:
     # Thư mục lưu ảnh chụp biển số
     THU_MUC_ANH_QUET = os.environ.get("THU_MUC_ANH_QUET", "giao_dien/static/anh_bien_so")
 
-    # Đường dẫn weight & config mô hình AI (dùng cho app)
+    # Đường dẫn weight & config mô hình AI (1 đường dẫn A chung cho app, eval và fine-tune)
     DUONG_DAN_WEIGHT_DETECTOR = "models/detector/license-plate-finetune-v1s.pt"
     DUONG_DAN_WEIGHT_OCR = "models/ocr/fast_plate_vn.keras"
     DUONG_DAN_CONFIG_OCR = "models/ocr/plate_config.yaml"
     NGUONG_TIN_CAY = 0.5
 
-    # Cấu hình train / fine-tune fast-plate-ocr (sửa tại đây là đồng bộ cho train & eval)
+    # Cấu hình train / fine-tune fast-plate-ocr (đồng bộ theo đường dẫn A)
     OCR_TRAIN_TXT = "labels/train.txt"
     OCR_VAL_TXT = "labels/val.txt"
     OCR_IMG_ROOT = "."
@@ -29,8 +29,8 @@ class CauHinh:
     OCR_SAVE_DIR = "models/ocr"
     OCR_LOG_DIR = "outputs/ocr_eval"
     OCR_MODEL = "cct-xs-v1-global-model"
-    OCR_WEIGHTS_GOC = ""          # Để trống nếu train mới, hoặc điền đường dẫn .keras để fine-tune
-    OCR_PLATE_CONFIG_GOC = ""     # Để trống để tự sinh, hoặc điền đường dẫn .yaml khớp weight gốc
+    OCR_WEIGHTS_GOC = DUONG_DAN_WEIGHT_OCR
+    OCR_PLATE_CONFIG_GOC = DUONG_DAN_CONFIG_OCR
     OCR_EPOCHS = 80
     OCR_BATCH_SIZE = 64
     OCR_LR = 0.001
