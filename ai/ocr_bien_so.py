@@ -1,9 +1,4 @@
 import os
-
-# Tắt oneDNN / MKL-DNN trên Windows CPU để tránh lỗi NotImplementedError của PaddlePaddle mới
-os.environ.setdefault("FLAGS_use_mkldnn", "0")
-os.environ.setdefault("FLAGS_enable_pir_api", "0")
-
 import cv2
 
 
@@ -16,33 +11,16 @@ class OcrBienSo:
         self._nap_mo_hinh()
 
     def _nap_mo_hinh(self):
-        # 1. Nạp trọng số .pt có sẵn bằng Ultralytics YOLO
+        # Chỉ nạp trọng số .pt bằng Ultralytics YOLO (đã bỏ hoàn toàn PaddleOCR)
         if self.duong_dan_model and os.path.isfile(self.duong_dan_model):
             try:
                 from ultralytics import YOLO
+
                 self.mo_hinh = YOLO(self.duong_dan_model)
                 self.loai_mo_hinh = "yolo"
-                return
             except Exception:
                 self.mo_hinh = None
-
-        # 2. Dự phòng dùng PaddleOCR (tắt MKL-DNN/oneDNN và các bộ tiền xử lý nặng không cần thiết)
-        try:
-            from paddleocr import PaddleOCR
-            try:
-                self.mo_hinh = PaddleOCR(
-                    lang="en",
-                    enable_mkldnn=False,
-                    use_doc_orientation_classify=False,
-                    use_doc_unwarping=False,
-                    use_textline_orientation=False,
-                )
-            except TypeError:
-                self.mo_hinh = PaddleOCR(lang="en", enable_mkldnn=False)
-            self.loai_mo_hinh = "paddle"
-        except Exception:
-            self.mo_hinh = None
-            self.loai_mo_hinh = None
+                self.loai_mo_hinh = None
 
     def _chuan_bi_anh_ocr(self, anh_bien_so):
         if anh_bien_so is None:
@@ -97,37 +75,6 @@ class OcrBienSo:
         do_tin_cay = sum(item["conf"] for item in cac_ky_tu) / len(cac_ky_tu)
         return chuoi_tho, round(float(do_tin_cay), 4)
 
-    def _doc_bang_paddle(self, anh_bgr):
-        anh_rgb = cv2.cvtColor(anh_bgr, cv2.COLOR_BGR2RGB)
-        try:
-            ket_qua = self.mo_hinh.ocr(anh_rgb)
-        except Exception:
-            return "", 0.0
-
-        chuoi_gop = []
-        diem_gop = []
-
-        for trang in ket_qua or []:
-            if not trang:
-                continue
-            if isinstance(trang, dict):
-                texts = trang.get("rec_texts") or []
-                scores = trang.get("rec_scores") or []
-                for idx, txt in enumerate(texts):
-                    if txt:
-                        chuoi_gop.append(str(txt))
-                        diem_gop.append(float(scores[idx]) if idx < len(scores) else 0.0)
-                continue
-
-            for dong in trang:
-                if isinstance(dong, (list, tuple)) and len(dong) >= 2 and isinstance(dong[1], (list, tuple)):
-                    chuoi_gop.append(str(dong[1][0]))
-                    diem_gop.append(float(dong[1][1]))
-
-        chuoi_tho = " ".join(chuoi_gop).strip()
-        do_tin_cay = sum(diem_gop) / len(diem_gop) if diem_gop else 0.0
-        return chuoi_tho, round(float(do_tin_cay), 4)
-
     def doc_ky_tu(self, anh_bien_so):
         """Trả về (chuoi_tho, do_tin_cay)."""
         anh_sach = self._chuan_bi_anh_ocr(anh_bien_so)
@@ -136,8 +83,5 @@ class OcrBienSo:
 
         if self.loai_mo_hinh == "yolo":
             return self._doc_bang_yolo(anh_sach)
-
-        if self.loai_mo_hinh == "paddle":
-            return self._doc_bang_paddle(anh_sach)
 
         return "", 0.0

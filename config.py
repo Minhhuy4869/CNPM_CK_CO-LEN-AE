@@ -21,7 +21,7 @@ class CauHinh:
         "DUONG_DAN_WEIGHT_DETECTOR", "models/detector/license-plate-finetune-v1s.pt"
     )
     DUONG_DAN_WEIGHT_OCR = os.environ.get(
-        "DUONG_DAN_WEIGHT_OCR", "models/ocr/ocr.pt"
+        "DUONG_DAN_WEIGHT_OCR", "models/ocr/best_crnn.pt"
     )
     NGUONG_TIN_CAY = float(os.environ.get("NGUONG_TIN_CAY", 0.5))
 
