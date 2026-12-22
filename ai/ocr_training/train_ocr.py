@@ -1,5 +1,6 @@
 import argparse
 import glob
+import importlib.util
 import os
 import shutil
 import subprocess
@@ -33,7 +34,14 @@ def parse_args():
     return parser.parse_args()
 
 
-def _dong_bo_ve_duong_dan_a(save_dir, generated_config_path):
+def _chon_module_train():
+    for mod in ("fast_plate_ocr.cli.train", "fast_plate_ocr.train"):
+        if importlib.util.find_spec(mod) is not None:
+            return mod
+    return "fast_plate_ocr.train"
+
+
+def _dong_bo_ve_duong_dan_a(save_dir, generated_config_path, explicit_config_path):
     target_weights = os.path.abspath(cau_hinh.DUONG_DAN_WEIGHT_OCR)
     cac_file_keras = [
         p for p in glob.glob(os.path.join(save_dir, "*.keras"))
@@ -46,10 +54,15 @@ def _dong_bo_ve_duong_dan_a(save_dir, generated_config_path):
         print(f"Đã ghi đè trọng số mới ({os.path.basename(file_moi_nhat)}) -> {cau_hinh.DUONG_DAN_WEIGHT_OCR}")
 
     target_config = os.path.abspath(cau_hinh.DUONG_DAN_CONFIG_OCR)
-    if generated_config_path and os.path.isfile(generated_config_path):
-        if os.path.abspath(generated_config_path) != target_config:
+    source_config = (
+        explicit_config_path
+        if (explicit_config_path and os.path.isfile(explicit_config_path))
+        else generated_config_path
+    )
+    if source_config and os.path.isfile(source_config):
+        if os.path.abspath(source_config) != target_config:
             os.makedirs(os.path.dirname(target_config) or ".", exist_ok=True)
-            shutil.copy2(generated_config_path, target_config)
+            shutil.copy2(source_config, target_config)
             print(f"Đã đồng bộ plate_config.yaml -> {cau_hinh.DUONG_DAN_CONFIG_OCR}")
 
 
@@ -84,10 +97,11 @@ def main():
         f"max_label_len={info['max_label_len']} | slots={info['max_plate_slots']}"
     )
 
+    train_module = _chon_module_train()
     cmd = [
         sys.executable,
         "-m",
-        "fast_plate_ocr.train",
+        train_module,
         "train",
         "--annotations",
         info["train_csv"],
@@ -116,7 +130,7 @@ def main():
         return
 
     subprocess.run(cmd, check=True)
-    _dong_bo_ve_duong_dan_a(args.save_dir, info["plate_config"])
+    _dong_bo_ve_duong_dan_a(args.save_dir, info["plate_config"], args.plate_config_file)
 
 
 if __name__ == "__main__":

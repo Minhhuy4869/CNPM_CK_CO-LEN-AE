@@ -4,5 +4,5 @@ ultralytics>=8.3.0
 opencv-python>=4.9.0
 numpy>=1.26.0
 Pillow>=10.0.0
-fast-plate-ocr>=1.1.0
 keras>=3.0.0
+fast-plate-ocr[onnx]>=1.1.0

@@ -27,12 +27,24 @@ class OcrBienSo:
             if self.config_path and os.path.isfile(self.config_path):
                 kwargs["plate_config_file"] = self.config_path
 
-            self.bo_nhan_dien = LicensePlateRecognizer(**kwargs)
+            try:
+                self.bo_nhan_dien = LicensePlateRecognizer(**kwargs)
+            except TypeError:
+                # Fallback cho bản 1.1.0 nếu tên tham số config khác
+                kwargs.pop("plate_config_file", None)
+                if self.config_path and os.path.isfile(self.config_path):
+                    kwargs["config_file"] = self.config_path
+                self.bo_nhan_dien = LicensePlateRecognizer(**kwargs)
+
             config = getattr(self.bo_nhan_dien, "config", None)
             if config is not None:
                 self.pad_char = getattr(config, "pad_char", "_")
         except Exception:
-            logger.exception("Lỗi khởi tạo fast-plate-ocr với weights=%s, config=%s", self.duong_dan_model, self.config_path)
+            logger.exception(
+                "Lỗi khởi tạo fast-plate-ocr với weights=%s, config=%s",
+                self.duong_dan_model,
+                self.config_path,
+            )
             self.bo_nhan_dien = None
 
     def _chuan_bi_anh_ocr(self, anh_bien_so):

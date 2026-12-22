@@ -22,9 +22,9 @@ class CauHinh:
     NGUONG_TIN_CAY = 0.5
 
     # Cấu hình train / fine-tune fast-plate-ocr (đồng bộ theo đường dẫn A)
-    OCR_TRAIN_TXT = "labels/train.txt"
-    OCR_VAL_TXT = "labels/val.txt"
-    OCR_IMG_ROOT = "."
+    OCR_TRAIN_TXT = "ocr_data/labels/train.txt"
+    OCR_VAL_TXT = "ocr_data/labels/val.txt"
+    OCR_IMG_ROOT = "ocr_data"
     OCR_DATA_DIR = "outputs/fast_plate_data"
     OCR_SAVE_DIR = "models/ocr"
     OCR_LOG_DIR = "outputs/ocr_eval"
