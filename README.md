@@ -9,7 +9,7 @@
 
 | Vai trò | Mã vai trò | Chức năng chính |
 |---|---|---|
-| **Nhân viên trực cổng** | `NHAN_VIEN_TRUC` | Quét biển số xe vào bằng camera/ảnh (ALPR), chọn loại phương tiện, khóa/mở quét đồng bộ với tuần tra, xác nhận xe ra, tính phí theo ngày & phí phát sinh qua ngày, tìm kiếm xe. |
+| **Nhân viên trực cổng** | `NHAN_VIEN_TRUC` | Tự động quét liên tục bằng camera hoặc tải ảnh lên (ALPR), tự đối chiếu lượt gửi để ghi nhận xe vào/ra, xếp lượt xe vào chờ tuần tra phân khu, chọn loại phương tiện, tính phí theo ngày & phí phát sinh qua ngày, tìm kiếm xe. |
 | **Nhân viên tuần tra** | `NHAN_VIEN_TUAN` | Xem xe vừa quét vào cổng (`CHO_CHON_KHU`), chọn phân khu còn chỗ trên tầng phụ trách để hệ thống tự cấp vị trí logic trống nhỏ nhất, tra cứu biển số gần đúng và xem vạch vị trí trên sơ đồ khu. |
 | **Quản lý bãi xe** | `QUAN_LY` | Xem & xuất báo cáo doanh thu (biểu đồ đường, biểu đồ tròn theo loại xe) và lưu lượng xe (biểu đồ cột theo khung giờ, bảng theo khu vực); quản lý nhân viên & phân công tầng; quản lý tầng/khu vực & sức chứa; cấu hình bảng đơn giá theo ngày. |
 

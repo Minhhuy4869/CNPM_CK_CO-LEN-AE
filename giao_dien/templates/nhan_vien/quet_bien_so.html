@@ -28,9 +28,8 @@
         </div>
       </header>
 
-      <nav class="nv-tab-bar">
-        <a class="nv-tab nv-tab--dang-chon" href="{{ url_for('trang_quet_bien_so') }}">Xe vào</a>
-        <a class="nv-tab" href="{{ url_for('trang_xe_ra') }}">Xe ra</a>
+      <nav class="nv-tab-bar nv-tab-bar--quet-tu-dong">
+        <a class="nv-tab nv-tab--dang-chon" href="{{ url_for('trang_quet_bien_so') }}">Quét xe vào / ra</a>
         <a class="nv-tab" href="{{ url_for('trang_tim_kiem_xe') }}">Tìm xe</a>
       </nav>
 
@@ -38,8 +37,8 @@
         <section>
           <h2 class="nv-muc-tieu-de">Chế độ hoạt động camera cổng</h2>
           <div class="nv-che-do-quet">
-            <button type="button" class="nv-nut-quet nv-nut-quet--dang-bat" id="btnDangQuet">◎ ĐANG QUÉT</button>
-            <button type="button" class="nv-nut-quet" id="btnNgungQuet">❚❚ NGỪNG QUÉT</button>
+            <button type="button" class="nv-nut-quet nv-nut-quet--dang-bat" id="btnDangQuet" aria-pressed="true">● ĐANG QUÉT</button>
+            <button type="button" class="nv-nut-quet" id="btnNgungQuet" aria-pressed="false">Ⅱ NGỪNG QUÉT</button>
           </div>
         </section>
 
@@ -47,21 +46,20 @@
           <div class="nv-khung-camera" id="khungAnhBienSo">
             <div class="nv-nhan-camera" id="trangThaiKhoaQuet">
               <span class="nv-cham-camera"></span>
-              <span>Tự động nhận diện và lưu</span>
+              <span id="txtTrangThaiCamera">Đang kết nối camera...</span>
             </div>
             <video id="cameraVideo" autoplay playsinline muted hidden></video>
             <img id="anhXemTruoc" alt="Ảnh biển số" hidden>
             <canvas id="khungChupCanvas" hidden></canvas>
             <div class="nv-camera-cho" id="cameraCho">
-              <p style="margin:0 0 6px;font-weight:700;color:#ffffff;">Camera cổng đang sẵn sàng</p>
-              <p style="margin:0;">Bật camera trực tiếp hoặc chọn ảnh biển số để hệ thống tự nhận diện và lưu.</p>
+              <p style="margin:0 0 6px;font-weight:700;color:#ffffff;">Camera cổng đang tắt</p>
+              <p style="margin:0;">Chọn “Đang quét” để bật camera tự động hoặc tải ảnh biển số lên.</p>
             </div>
           </div>
           <div class="nv-dieu-khien-camera">
-            <button class="nut nut--vien" type="button" id="btnBatCamera">Bật camera</button>
-            <button class="nut nut--vien" type="button" id="btnChupAnh" disabled>Chụp ảnh</button>
-            <label class="nut nut--xanh-nhat" style="cursor:pointer;">
-              Tải ảnh
+            <label class="nut nut--xanh-nhat nv-nut-tai-anh" style="cursor:pointer;">
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 16V4m0 0L7 9m5-5 5 5M5 14v5h14v-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              Tải ảnh lên
               <input id="inputAnhBienSo" type="file" accept="image/*" hidden>
             </label>
           </div>
@@ -88,13 +86,14 @@
         <section class="nv-the-ket-qua">
           <div class="nv-ket-qua-dau">
             <span>Biển số vừa ghi nhận</span>
-            <div class="nv-nhom-xac-nhan">
-              <button type="button" class="nv-nut-phien" id="btnXacNhanVao">XÁC NHẬN: XE VÀO</button>
-              <button type="button" class="nv-nut-phien nv-nut-phien--ra" id="btnXacNhanRa">XE RA</button>
-            </div>
+            <span class="nv-nhan-huong" id="nhanHuongXe">ĐANG CHỜ</span>
           </div>
           <input class="nv-o-bien-so" id="txtBienSoGhiNhan" placeholder="Chưa có biển số" readonly>
           <p class="nv-thong-bao-phien" id="khungThongBaoPhien">Chưa có ảnh được nhận diện.</p>
+          <div class="nv-dong-thoi-gian">
+            <span>Loại phương tiện:</span>
+            <strong id="txtLoaiXeGhiNhan">Xe máy</strong>
+          </div>
           <div class="nv-dong-thoi-gian">
             <span>Thời gian ghi nhận:</span>
             <strong id="txtThoiGianGhiNhan">--/--/---- · --:--</strong>

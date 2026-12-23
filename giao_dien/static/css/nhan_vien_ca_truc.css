@@ -116,6 +116,10 @@
   gap: 6px;
 }
 
+.nv-tab-bar--quet-tu-dong {
+  grid-template-columns: repeat(2, 1fr);
+}
+
 .nv-tab {
   text-align: center;
   padding: 7px 8px;
@@ -180,10 +184,11 @@
 .nv-khung-camera {
   position: relative;
   width: 100%;
-  height: 245px;
+  aspect-ratio: 1.24;
+  min-height: 225px;
   background: #0f172a;
   border: 2px solid #334155;
-  border-radius: 12px;
+  border-radius: 18px;
   overflow: hidden;
   display: flex;
   align-items: center;
@@ -217,7 +222,16 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #0f172a;
+  background: #94a3b8;
+}
+
+.nv-khung-camera.nv-camera--dang-quay .nv-cham-camera {
+  background: #16a34a;
+  box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.14);
+}
+
+.nv-khung-camera.nv-camera--dang-xu-ly .nv-cham-camera {
+  background: #f59e0b;
 }
 
 .nv-camera-cho {
@@ -234,12 +248,48 @@
   flex-wrap: wrap;
 }
 
-.nv-dieu-khien-camera .nut,
 .nv-dieu-khien-camera label.nut {
-  flex: 1;
-  min-width: 96px;
-  height: 34px;
-  font-size: 12px;
+  width: 100%;
+  height: 42px;
+  font-size: 13px;
+  border-radius: 10px;
+}
+
+.nv-nut-tai-anh svg {
+  width: 18px;
+  height: 18px;
+}
+
+.nv-nhan-huong {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 3px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #475569;
+  font-size: 10.5px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.nv-nhan-huong--vao {
+  border-color: #2563eb;
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+
+.nv-nhan-huong--ra {
+  border-color: #0d9488;
+  background: #f0fdfa;
+  color: #0f766e;
+}
+
+.nv-nhan-huong--loi {
+  border-color: #fca5a5;
+  background: #fef2f2;
+  color: #b91c1c;
 }
 
 .nv-luoi-loai-xe {
@@ -702,7 +752,9 @@
     height: 44px;
   }
   .nv-khung-camera {
-    height: 225px;
+    height: auto;
+    min-height: 225px;
+    aspect-ratio: 1.24;
   }
   .nv-luoi-khu {
     gap: 8px;

@@ -1,4 +1,5 @@
 from datetime import datetime
+from threading import Lock
 import uuid
 from config import cau_hinh
 from du_lieu.ket_noi_db import thuc_thi_ghi
@@ -25,6 +26,10 @@ try:
 except Exception:
     NhanDienBienSo = None
 
+_bo_nhan_dien = None
+_duong_dan_bo_nhan_dien = None
+_khoa_nhan_dien = Lock()
+
 def _lay_thoi_diem_hien_tai(thoi_gian=None):
     if thoi_gian is None:
         return datetime.now()
@@ -40,6 +45,7 @@ def _tao_ma_ngan(tien_to):
     return tien_to + ma_ngau_nhien
 
 def quet_bien_so_xe(anh_dau_vao):
+    global _bo_nhan_dien, _duong_dan_bo_nhan_dien
     if NhanDienBienSo is None:
         return {
             "bien_so": "",
@@ -50,8 +56,12 @@ def quet_bien_so_xe(anh_dau_vao):
         }
     duong_dan_det = getattr(cau_hinh, "DUONG_DAN_WEIGHT_DETECTOR", "")
     duong_dan_ocr = getattr(cau_hinh, "DUONG_DAN_WEIGHT_OCR", "")
-    bo_nhan_dien = NhanDienBienSo(duong_dan_det, duong_dan_ocr)
-    return bo_nhan_dien.nhan_dien(anh_dau_vao)
+    duong_dan_hien_tai = (duong_dan_det, duong_dan_ocr)
+    with _khoa_nhan_dien:
+        if _bo_nhan_dien is None or _duong_dan_bo_nhan_dien != duong_dan_hien_tai:
+            _bo_nhan_dien = NhanDienBienSo(duong_dan_det, duong_dan_ocr)
+            _duong_dan_bo_nhan_dien = duong_dan_hien_tai
+        return _bo_nhan_dien.nhan_dien(anh_dau_vao)
 
 def lay_trang_thai_khoa_quet():
     xe_cho = lay_luot_gui_dang_cho_khu()
@@ -91,15 +101,6 @@ def tinh_tien_vao_theo_ngay(loai_xe):
     return (ma_dg, float(muc_gia))
 
 def luu_xe_vao(bien_so, loai_xe, ma_nv_truc, thoi_gian_vao=None):
-    trang_thai_khoa = lay_trang_thai_khoa_quet()
-    if trang_thai_khoa["bi_khoa"]:
-        return {
-            "thanh_cong": False,
-            "bi_khoa": True,
-            "thong_bao": "Dang co xe cho chon khu, chua the quet xe vao tiep theo.",
-            "luot_gui": None,
-            "xe_cho": trang_thai_khoa["xe_cho"],
-        }
     xe = dam_bao_ton_tai_xe(bien_so, loai_xe)
     luot_gui_dang_gui = lay_luot_gui_dang_gui_theo_xe(xe["MaXe"])
     if luot_gui_dang_gui is not None:

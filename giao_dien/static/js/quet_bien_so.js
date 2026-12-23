@@ -5,23 +5,30 @@ document.addEventListener("DOMContentLoaded", () => {
   const txtBienSo = document.getElementById("txtBienSoGhiNhan");
   const khungThongBaoPhien = document.getElementById("khungThongBaoPhien");
   const txtThoiGian = document.getElementById("txtThoiGianGhiNhan");
-  const btnXacNhanVao = document.getElementById("btnXacNhanVao");
-  const btnXacNhanRa = document.getElementById("btnXacNhanRa");
-  const btnThanhToanQuaNgay = document.getElementById("btnThanhToanQuaNgay");
 
   const video = document.getElementById("cameraVideo");
   const anhXemTruoc = document.getElementById("anhXemTruoc");
   const cameraCho = document.getElementById("cameraCho");
-  const btnBatCamera = document.getElementById("btnBatCamera");
-  const btnChupAnh = document.getElementById("btnChupAnh");
+  const khungCamera = document.getElementById("khungAnhBienSo");
+  const txtTrangThaiCamera = document.getElementById("txtTrangThaiCamera");
+  const nhanHuongXe = document.getElementById("nhanHuongXe");
+  const txtLoaiXeGhiNhan = document.getElementById("txtLoaiXeGhiNhan");
   const inputAnh = document.getElementById("inputAnhBienSo");
   const canvas = document.getElementById("khungChupCanvas");
 
-  let dangQuet = true;
-  let dangKhoa = false;
+  let dangQuet = false;
   let loaiXeHienTai = "XE_MAY";
   let luongCamera = null;
-  let thongTinRaGanNhat = null;
+  let henGioQuet = null;
+  let maLanBatCamera = 0;
+  let dangNhanDien = false;
+  let dangTaiAnh = false;
+  let tepAnhChoXuLy = null;
+  let bienSoUngVien = "";
+  let soLanNhanDienOnDinh = 0;
+  let bienSoDaXuLy = "";
+  let soLanKhongThayBienSo = 0;
+  let urlAnhXemTruoc = null;
 
   function hienToast(noiDung, loai = "") {
     const vung = document.getElementById("vungToast");
@@ -52,212 +59,302 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  function capNhatTrangThaiKhoa(khoa) {
-    dangKhoa = Boolean(khoa);
-    if (!trangThaiKhoaQuet) return;
-    const nhan = trangThaiKhoaQuet.querySelector("span:last-child");
-    if (dangKhoa) {
-      if (nhan) nhan.textContent = "Đang khóa quét (chờ xử lý phiên)";
-      trangThaiKhoaQuet.style.background = "#fee2e2";
-      trangThaiKhoaQuet.style.color = "#991b1b";
-    } else if (!dangQuet) {
-      if (nhan) nhan.textContent = "Camera đang tạm dừng";
-      trangThaiKhoaQuet.style.background = "rgba(255,255,255,0.92)";
-      trangThaiKhoaQuet.style.color = "#475569";
-    } else {
-      if (nhan) nhan.textContent = "Tự động nhận diện và lưu";
-      trangThaiKhoaQuet.style.background = "rgba(255,255,255,0.94)";
-      trangThaiKhoaQuet.style.color = "#0f172a";
-    }
+  function datTrangThaiCamera(noiDung, lop = "") {
+    if (txtTrangThaiCamera) txtTrangThaiCamera.textContent = noiDung;
+    khungCamera?.classList.remove("nv-camera--dang-quay", "nv-camera--dang-xu-ly");
+    if (lop) khungCamera?.classList.add(lop);
   }
 
-  function batDauQuet() {
-    dangQuet = true;
-    btnDangQuet?.classList.add("nv-nut-quet--dang-bat");
-    btnNgungQuet?.classList.remove("nv-nut-quet--dang-bat");
-    capNhatTrangThaiKhoa(dangKhoa);
-    hienToast("Đã bật chế độ tự động quét biển số.", "thanh-cong");
+  function datHuongXe(huong, noiDung) {
+    if (!nhanHuongXe) return;
+    nhanHuongXe.textContent = noiDung;
+    nhanHuongXe.classList.remove("nv-nhan-huong--vao", "nv-nhan-huong--ra", "nv-nhan-huong--loi");
+    if (huong) nhanHuongXe.classList.add(`nv-nhan-huong--${huong}`);
   }
 
-  function ngungQuet() {
+  function capNhatCheDoGiaoDien() {
+    btnNgungQuet?.classList.toggle("nv-nut-quet--dang-bat", !dangQuet);
+    btnDangQuet?.classList.toggle("nv-nut-quet--dang-bat", dangQuet);
+    btnDangQuet?.setAttribute("aria-pressed", String(dangQuet));
+    btnNgungQuet?.setAttribute("aria-pressed", String(!dangQuet));
+  }
+
+  function ngungQuet(thongBao = true) {
     dangQuet = false;
-    btnNgungQuet?.classList.add("nv-nut-quet--dang-bat");
-    btnDangQuet?.classList.remove("nv-nut-quet--dang-bat");
-    capNhatTrangThaiKhoa(false);
-    hienToast("Đã tạm dừng quét camera.");
-  }
-
-  async function xacNhanXeVao() {
-    const bienSo = (txtBienSo?.value || "").trim();
-    if (!bienSo) return hienToast("Chưa có biển số để ghi nhận.", "loi");
-    try {
-      const res = await fetch("/api/xe-vao/luu", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          BienSo: bienSo,
-          LoaiXe: loaiXeHienTai,
-          ThoiGianVao: thoiGianIso()
-        })
-      });
-      const data = await res.json();
-      if (!res.ok || data.thanh_cong === false) throw new Error(data.thong_bao || "Không thể lưu xe vào.");
-      if (khungThongBaoPhien) khungThongBaoPhien.textContent = data.thong_bao || "Đã tự động lưu lượt vào";
-      if (txtThoiGian) txtThoiGian.textContent = dinhDangGioHienTai();
-      hienToast(`Đã ghi nhận xe vào: ${bienSo}`, "thanh-cong");
-    } catch (err) {
-      hienToast(err.message || "Lỗi lưu lượt xe vào.", "loi");
+    maLanBatCamera += 1;
+    if (henGioQuet) clearTimeout(henGioQuet);
+    henGioQuet = null;
+    luongCamera?.getTracks().forEach((track) => track.stop());
+    luongCamera = null;
+    if (video) {
+      video.pause();
+      video.srcObject = null;
+      video.hidden = true;
     }
+    if (cameraCho) cameraCho.hidden = false;
+    capNhatCheDoGiaoDien();
+    datTrangThaiCamera("Camera đang tắt");
+    if (thongBao) hienToast("Đã ngừng quét và tắt camera.");
   }
 
-  async function xacNhanXeRa() {
-    const bienSo = (txtBienSo?.value || "").trim();
-    if (!bienSo) return hienToast("Chưa có biển số xe ra.", "loi");
-    try {
-      const resQuet = await fetch("/api/xe-ra/quet", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ BienSo: bienSo, ThoiGianRa: thoiGianIso() })
-      });
-      const kq = await resQuet.json();
-      const tt = kq.thong_tin_ra || {};
-      thongTinRaGanNhat = tt;
-
-      const resXN = await fetch("/api/xe-ra/xac-nhan", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          BienSo: tt.bien_so || bienSo,
-          LoaiXe: tt.loai_xe || loaiXeHienTai,
-          SoTienThu: tt.so_tien || 0,
-          MaLG: tt.ma_lg || "",
-          ThoiGianRa: thoiGianIso()
-        })
-      });
-      const dataXN = await resXN.json();
-      if (!resXN.ok || dataXN.thanh_cong === false) throw new Error(dataXN.thong_bao || "Không thể xác nhận xe ra.");
-      if (khungThongBaoPhien) khungThongBaoPhien.textContent = dataXN.thong_bao || "Đã xác nhận xe ra thành công.";
-      if (txtThoiGian) txtThoiGian.textContent = dinhDangGioHienTai();
-      hienToast(`Đã xác nhận xe ra: ${bienSo}`, "thanh-cong");
-    } catch (err) {
-      hienToast(err.message || "Lỗi xác nhận xe ra.", "loi");
+  async function batDauQuet() {
+    if (!video || !navigator.mediaDevices?.getUserMedia) {
+      dangQuet = false;
+      capNhatCheDoGiaoDien();
+      datTrangThaiCamera("Trình duyệt không hỗ trợ camera");
+      hienToast("Trình duyệt không hỗ trợ camera. Bạn vẫn có thể tải ảnh lên.", "loi");
+      return;
     }
-  }
+    if (dangQuet && luongCamera) return;
 
-  async function xacNhanThanhToanQuaNgay() {
-    const bienSo = (txtBienSo?.value || "").trim();
-    if (!bienSo) return hienToast("Chưa có biển số để thanh toán qua ngày.", "loi");
-    capNhatTrangThaiKhoa(true);
+    dangQuet = true;
+    capNhatCheDoGiaoDien();
+    datTrangThaiCamera("Đang kết nối camera...");
+    const lanBat = ++maLanBatCamera;
     try {
-      const res = await fetch("/api/xe-ra/xac-nhan", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          BienSo: bienSo,
-          LoaiXe: thongTinRaGanNhat?.loai_xe || loaiXeHienTai,
-          SoTienThu: (thongTinRaGanNhat?.so_tien || 10000) * 2,
-          MaLG: thongTinRaGanNhat?.ma_lg || "",
-          ThoiGianRa: thoiGianIso(),
-          QuaNgay: true
-        })
+      const luongMoi = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: "environment" },
+        audio: false
       });
-      const data = await res.json();
-      if (!res.ok || data.thanh_cong === false) throw new Error(data.thong_bao || "Thanh toán qua ngày thất bại.");
-      if (khungThongBaoPhien) khungThongBaoPhien.textContent = "Đã xác nhận thanh toán qua ngày.";
-      hienToast("Đã xác nhận thanh toán qua ngày.", "thanh-cong");
+      if (!dangQuet || lanBat !== maLanBatCamera) {
+        luongMoi.getTracks().forEach((track) => track.stop());
+        return;
+      }
+      luongCamera = luongMoi;
+      video.srcObject = luongCamera;
+      video.hidden = false;
+      if (cameraCho) cameraCho.hidden = true;
+      anhXemTruoc.hidden = true;
+      await video.play();
+      datTrangThaiCamera("Đang quét tự động", "nv-camera--dang-quay");
+      henGioQuet = setTimeout(lapQuetLienTuc, 300);
     } catch (err) {
-      hienToast(err.message || "Lỗi thanh toán qua ngày.", "loi");
-    } finally {
-      capNhatTrangThaiKhoa(false);
+      if (lanBat !== maLanBatCamera) return;
+      ngungQuet(false);
+      datTrangThaiCamera("Không thể mở camera");
+      hienToast(`Không bật được camera: ${err.message}`, "loi");
     }
   }
 
   async function tuDongNhanDienVaLuu(tepAnh) {
-    if (!tepAnh || !dangQuet || dangKhoa) return;
-    if (txtBienSo) txtBienSo.value = "";
-    if (khungThongBaoPhien) khungThongBaoPhien.textContent = "Đang nhận diện ảnh...";
-    capNhatTrangThaiKhoa(true);
+    if (!tepAnh) return;
+    if (dangNhanDien || dangTaiAnh) {
+      tepAnhChoXuLy = tepAnh;
+      if (khungThongBaoPhien) khungThongBaoPhien.textContent = "Ảnh đang chờ lượt nhận diện...";
+      return;
+    }
+    dangTaiAnh = true;
+    datTrangThaiCamera("Đang nhận diện ảnh tải lên...", "nv-camera--dang-xu-ly");
+    if (khungThongBaoPhien) khungThongBaoPhien.textContent = "Đang nhận diện ảnh tải lên...";
     try {
-      const fd = new FormData();
-      fd.append("anh", tepAnh, "bien-so.jpg");
-      const res = await fetch("/api/xe-vao/quet", { method: "POST", body: fd });
-      if (!res.ok) throw new Error("Không thể nhận diện ảnh.");
-      const data = await res.json();
-      const bienSo = data.bien_so || data.bien_so_chuan || "";
-      if (bienSo && txtBienSo) txtBienSo.value = bienSo;
-      if (data.loai_xe_goi_y) chonLoaiXe(data.loai_xe_goi_y);
-      if (bienSo) {
-        await xacNhanXeVao();
-      } else {
-        const thongBao = data.thong_bao || "Chưa nhận diện được biển số.";
-        if (khungThongBaoPhien) khungThongBaoPhien.textContent = thongBao;
-        hienToast(thongBao, "loi");
-      }
+      const data = await nhanDienAnh(tepAnh);
+      await xuLyKetQuaNhanDien(data);
     } catch (err) {
-      if (txtBienSo) txtBienSo.value = "";
       if (khungThongBaoPhien) khungThongBaoPhien.textContent = err.message || "Lỗi nhận diện biển số.";
+      datHuongXe("loi", "LỖI NHẬN DIỆN");
       hienToast(err.message || "Lỗi nhận diện biển số.", "loi");
     } finally {
-      capNhatTrangThaiKhoa(false);
+      dangTaiAnh = false;
+      datTrangThaiCamera(dangQuet ? "Đang quét tự động" : "Camera đang tắt", dangQuet ? "nv-camera--dang-quay" : "");
+      if (tepAnhChoXuLy) {
+        const tepTiepTheo = tepAnhChoXuLy;
+        tepAnhChoXuLy = null;
+        tuDongNhanDienVaLuu(tepTiepTheo);
+      }
     }
   }
 
-  if (txtThoiGian) txtThoiGian.textContent = dinhDangGioHienTai();
-  btnDangQuet?.addEventListener("click", batDauQuet);
+  async function nhanDienAnh(tepAnh) {
+    const fd = new FormData();
+    fd.append("anh", tepAnh, "bien-so.jpg");
+    const res = await fetch("/api/xe-vao/quet", { method: "POST", body: fd });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.thong_bao || "Không thể nhận diện ảnh.");
+    return data;
+  }
+
+  async function xuLyKetQuaNhanDien(data) {
+    const bienSo = String(data.bien_so || data.bien_so_chuan || "").trim().toUpperCase();
+    if (!bienSo) {
+      const thongBao = data.thong_bao || "Chưa nhận diện được biển số.";
+      if (khungThongBaoPhien) khungThongBaoPhien.textContent = thongBao;
+      datHuongXe("loi", "CHƯA NHẬN DIỆN");
+      hienToast(thongBao, "loi");
+      return false;
+    }
+
+    if (txtBienSo) txtBienSo.value = bienSo;
+    if (data.loai_xe_goi_y) chonLoaiXe(data.loai_xe_goi_y);
+    if (txtLoaiXeGhiNhan) {
+      const tenLoaiXe = { O_TO: "Ô tô", XE_MAY: "Xe máy", XE_DIEN: "Xe điện" };
+      txtLoaiXeGhiNhan.textContent = tenLoaiXe[data.loai_xe_goi_y || loaiXeHienTai] || "Xe máy";
+    }
+    datHuongXe("", "ĐANG KIỂM TRA");
+    datTrangThaiCamera("Đang kiểm tra dữ liệu xe...", "nv-camera--dang-xu-ly");
+    if (khungThongBaoPhien) khungThongBaoPhien.textContent = "Đang đối chiếu biển số với lượt gửi trong hệ thống...";
+
+    try {
+      const resKiemTra = await fetch("/api/xe-ra/quet", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ BienSo: bienSo, ThoiGianRa: thoiGianIso() })
+      });
+      const dataKiemTra = await resKiemTra.json();
+      if (!resKiemTra.ok) throw new Error(dataKiemTra.thong_bao || "Không thể kiểm tra lượt gửi.");
+      const thongTinRa = dataKiemTra.thong_tin_ra || {};
+
+      if (thongTinRa.tim_thay) {
+        const luotGui = thongTinRa.luot_gui || {};
+        const resRa = await fetch("/api/xe-ra/xac-nhan", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            BienSo: thongTinRa.BienSo || bienSo,
+            LoaiXe: thongTinRa.LoaiXe || loaiXeHienTai,
+            SoTienThu: thongTinRa.tong_tien || 0,
+            MaLG: luotGui.MaLG || "",
+            ThoiGianRa: thoiGianIso()
+          })
+        });
+        const dataRa = await resRa.json();
+        if (!resRa.ok || dataRa.thanh_cong === false) {
+          throw new Error(dataRa.thong_bao || "Không thể tự động xác nhận xe ra.");
+        }
+        thongTinRaGanNhat = {
+          bien_so: bienSo,
+          loai_xe: thongTinRa.LoaiXe || loaiXeHienTai,
+          so_tien: thongTinRa.tong_tien || 0,
+          ma_lg: luotGui.MaLG || ""
+        };
+        datHuongXe("ra", "XE RA");
+        if (khungThongBaoPhien) {
+          khungThongBaoPhien.textContent = `Đã tự động xác nhận xe ra${thongTinRa.tong_tien ? ` · Phí: ${Number(thongTinRa.tong_tien).toLocaleString("vi-VN")}đ` : ""}.`;
+        }
+        if (txtThoiGian) txtThoiGian.textContent = dinhDangGioHienTai();
+        hienToast(`Đã tự động ghi nhận xe ra: ${bienSo}`, "thanh-cong");
+      } else {
+        const resVao = await fetch("/api/xe-vao/luu", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            BienSo: bienSo,
+            LoaiXe: loaiXeHienTai,
+            ThoiGianVao: thoiGianIso()
+          })
+        });
+        const dataVao = await resVao.json();
+        if (!resVao.ok || dataVao.thanh_cong === false) {
+          throw new Error(dataVao.thong_bao || "Không thể tự động ghi nhận xe vào.");
+        }
+        datHuongXe("vao", "XE VÀO");
+        if (khungThongBaoPhien) khungThongBaoPhien.textContent = dataVao.thong_bao || "Đã tự động tạo lượt gửi xe vào.";
+        if (txtThoiGian) txtThoiGian.textContent = dinhDangGioHienTai();
+        hienToast(`Đã tự động ghi nhận xe vào: ${bienSo}`, "thanh-cong");
+      }
+      return true;
+    } catch (err) {
+      datHuongXe("loi", "CHƯA GHI NHẬN");
+      if (khungThongBaoPhien) khungThongBaoPhien.textContent = err.message || "Không thể ghi nhận lượt xe.";
+      hienToast(err.message || "Không thể ghi nhận lượt xe.", "loi");
+      return false;
+    } finally {
+      datTrangThaiCamera(dangQuet ? "Đang quét tự động" : "Camera đang tắt", dangQuet ? "nv-camera--dang-quay" : "");
+    }
+  }
+
+  function chupKhungHinh() {
+    if (!video?.videoWidth) return Promise.resolve(null);
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    const context = canvas.getContext("2d");
+    if (!context) return Promise.reject(new Error("Không thể xử lý hình ảnh từ camera."));
+    context.drawImage(video, 0, 0);
+    return new Promise((resolve, reject) => {
+      canvas.toBlob((blob) => {
+        if (blob) resolve(blob);
+        else reject(new Error("Không thể chụp hình ảnh từ camera."));
+      }, "image/jpeg", 0.85);
+    });
+  }
+
+  async function lapQuetLienTuc() {
+    if (!dangQuet) return;
+    if (dangNhanDien || dangTaiAnh || !video?.videoWidth) {
+      henGioQuet = setTimeout(lapQuetLienTuc, 500);
+      return;
+    }
+
+    dangNhanDien = true;
+    try {
+      const khungHinh = await chupKhungHinh();
+      if (!khungHinh || !dangQuet) return;
+      const data = await nhanDienAnh(khungHinh);
+      if (!dangQuet) return;
+      const bienSo = String(data.bien_so || data.bien_so_chuan || "").trim().toUpperCase();
+      if (!bienSo) {
+        bienSoUngVien = "";
+        soLanNhanDienOnDinh = 0;
+        soLanKhongThayBienSo += 1;
+        if (soLanKhongThayBienSo >= 4) bienSoDaXuLy = "";
+        return;
+      }
+
+      soLanKhongThayBienSo = 0;
+      if (bienSo === bienSoUngVien) soLanNhanDienOnDinh += 1;
+      else {
+        bienSoUngVien = bienSo;
+        soLanNhanDienOnDinh = 1;
+      }
+      if (soLanNhanDienOnDinh >= 2 && bienSo !== bienSoDaXuLy) {
+        bienSoDaXuLy = bienSo;
+        await xuLyKetQuaNhanDien(data);
+      }
+    } catch (err) {
+      datTrangThaiCamera("Lỗi khi quét camera", "nv-camera--dang-xu-ly");
+      if (khungThongBaoPhien) khungThongBaoPhien.textContent = err.message || "Không thể quét hình ảnh từ camera.";
+      hienToast(err.message || "Không thể quét hình ảnh từ camera.", "loi");
+    } finally {
+      dangNhanDien = false;
+      if (dangQuet) {
+        datTrangThaiCamera("Đang quét tự động", "nv-camera--dang-quay");
+        henGioQuet = setTimeout(lapQuetLienTuc, 1400);
+      }
+      if (tepAnhChoXuLy && !dangTaiAnh) {
+        const tepTiepTheo = tepAnhChoXuLy;
+        tepAnhChoXuLy = null;
+        tuDongNhanDienVaLuu(tepTiepTheo);
+      }
+    }
+  }
+
+  btnDangQuet?.addEventListener("click", () => { batDauQuet(); });
   btnNgungQuet?.addEventListener("click", ngungQuet);
-  btnXacNhanVao?.addEventListener("click", xacNhanXeVao);
-  btnXacNhanRa?.addEventListener("click", xacNhanXeRa);
-  btnThanhToanQuaNgay?.addEventListener("click", xacNhanThanhToanQuaNgay);
 
   document.querySelectorAll("[data-loai-xe]").forEach((btn) => {
     btn.addEventListener("click", () => chonLoaiXe(btn.dataset.loaiXe));
   });
 
-  btnBatCamera?.addEventListener("click", async () => {
-    if (!navigator.mediaDevices?.getUserMedia) {
-      return hienToast("Trình duyệt không hỗ trợ camera, vui lòng tải ảnh.", "loi");
-    }
-    try {
-      luongCamera = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
-      video.srcObject = luongCamera;
-      video.hidden = false;
-      anhXemTruoc.hidden = true;
-      cameraCho.hidden = true;
-      btnChupAnh.disabled = false;
-    } catch (err) {
-      hienToast(`Không bật được camera: ${err.message}`, "loi");
-    }
-  });
-
-  btnChupAnh?.addEventListener("click", () => {
-    if (!video?.videoWidth) return;
-    canvas.width = video.videoWidth;
-    canvas.height = video.videoHeight;
-    canvas.getContext("2d").drawImage(video, 0, 0);
-    anhXemTruoc.src = canvas.toDataURL("image/jpeg");
-    anhXemTruoc.hidden = false;
-    video.hidden = true;
-    canvas.toBlob((blob) => { if (blob) tuDongNhanDienVaLuu(blob); }, "image/jpeg", 0.9);
-  });
-
   inputAnh?.addEventListener("change", () => {
     const file = inputAnh.files?.[0];
     if (!file) return;
-    anhXemTruoc.src = URL.createObjectURL(file);
-    anhXemTruoc.hidden = false;
-    if (video) video.hidden = true;
-    if (cameraCho) cameraCho.hidden = true;
+    if (urlAnhXemTruoc) URL.revokeObjectURL(urlAnhXemTruoc);
+    urlAnhXemTruoc = URL.createObjectURL(file);
+    anhXemTruoc.src = urlAnhXemTruoc;
+    anhXemTruoc.hidden = Boolean(dangQuet && luongCamera);
+    if (video) video.hidden = !dangQuet;
+    if (cameraCho) cameraCho.hidden = dangQuet || Boolean(anhXemTruoc.src);
     tuDongNhanDienVaLuu(file);
+    inputAnh.value = "";
   });
 
-  window.addEventListener("pagehide", () => luongCamera?.getTracks().forEach((t) => t.stop()));
+  if (btnDangQuet && video) batDauQuet();
+  window.addEventListener("pagehide", () => {
+    if (urlAnhXemTruoc) URL.revokeObjectURL(urlAnhXemTruoc);
+    luongCamera?.getTracks().forEach((track) => track.stop());
+  });
 
   window.quetBienSo = {
     batDauQuet,
-    ngungQuet,
-    capNhatTrangThaiKhoa,
-    xacNhanXeVao,
-    xacNhanXeRa,
-    xacNhanThanhToanQuaNgay
+    ngungQuet
   };
 });

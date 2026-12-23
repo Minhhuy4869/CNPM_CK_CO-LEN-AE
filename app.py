@@ -95,7 +95,7 @@ def trang_quet_bien_so():
 
 @app.route("/nhan-vien/xe-ra")
 def trang_xe_ra():
-    return render_template("nhan_vien/xe_ra.html")
+    return redirect(url_for("trang_quet_bien_so"))
 
 
 @app.route("/nhan-vien/chon-vi-tri")
