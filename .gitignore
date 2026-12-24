@@ -14,3 +14,6 @@ giao_dien/static/anh_bien_so/*
 *.tmp
 .DS_Store
 Thumbs.db
+
+# Bỏ qua toàn bộ trọng số mô hình TrOCR (chứa model.safetensors nặng ~235 MB)
+models/ocr/trocr_vn/
