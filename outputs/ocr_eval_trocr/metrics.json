@@ -1,0 +1,12 @@
+{
+  "weights": "models/ocr/trocr_vn",
+  "total_samples": 1329,
+  "exact_match_accuracy_pct": 72.99,
+  "character_accuracy_pct": 91.13,
+  "character_error_rate_pct": 8.87,
+  "macro_precision_pct": 90.93,
+  "macro_recall_pct": 86.7,
+  "macro_f1_pct": 88.21,
+  "avg_confidence": 0.9227,
+  "confusion_matrix_png": "outputs/ocr_eval_trocr/confusion_matrix_ocr.png"
+}

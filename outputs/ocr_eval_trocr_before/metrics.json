@@ -1,0 +1,12 @@
+{
+  "weights": "microsoft/trocr-small-printed",
+  "total_samples": 1329,
+  "exact_match_accuracy_pct": 11.36,
+  "character_accuracy_pct": 32.17,
+  "character_error_rate_pct": 67.83,
+  "macro_precision_pct": 34.99,
+  "macro_recall_pct": 19.01,
+  "macro_f1_pct": 22.33,
+  "avg_confidence": 0.6494,
+  "confusion_matrix_png": "outputs/ocr_eval_trocr_before/confusion_matrix_ocr.png"
+}
