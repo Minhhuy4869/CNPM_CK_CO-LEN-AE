@@ -8,11 +8,11 @@ class CauHinh:
     DB_PORT = int(os.environ.get("DB_PORT", 5432))
     DB_NAME = os.environ.get("DB_NAME", "quan_ly_bai_xe")
     DB_USER = os.environ.get("DB_USER", "postgres")
-    DB_PASSWORD = os.environ.get("DB_PASSWORD", "1")
+    DB_PASSWORD = os.environ.get("DB_PASSWORD", "123456")
 
     THU_MUC_ANH_QUET = os.environ.get("THU_MUC_ANH_QUET", "giao_dien/static/anh_bien_so")
 
-    DUONG_DAN_WEIGHT_DETECTOR = "models/detector/license-plate-finetune-v1s.pt"
+    DUONG_DAN_WEIGHT_DETECTOR = "models/detector/license-plate-finetune-v1m.pt"
     DUONG_DAN_WEIGHT_OCR = "models/ocr/trocr_vn"
     NGUONG_TIN_CAY = 0.5
 

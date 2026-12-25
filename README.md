@@ -28,55 +28,93 @@
 
 ```text
 CNPM_CK_CO-LEN-AE/
+├── .gitignore                          # Bỏ qua venv, cache, artifact tạm
 ├── app.py                              # Khởi chạy Flask, định tuyến trang & REST API (/api/...)
 ├── config.py                           # Cấu hình PostgreSQL, model AI, phí qua ngày
+├── README.md                           # Tài liệu tổng quan & hướng dẫn chạy
 ├── requirements.txt                    # Danh sách thư viện Python
 ├── ai/                                 # Tầng AI nhận diện biển số (ALPR)
-│   ├── tien_xu_ly_anh.py               # Đọc ảnh, resize 640x480, lọc nhiễu Gaussian
-│   ├── phat_hien_bien_so.py            # Phát hiện & cắt vùng biển số (YOLOv8)
-│   ├── ocr_bien_so.py                  # Đọc ký tự OCR (PyTorch / PaddleOCR)
-│   └── nhan_dien_bien_so.py            # Chuẩn hóa biển số & gợi ý loại xe
+│   ├── __init__.py
+│   ├── nhan_dien_bien_so.py            # Chuẩn hóa biển số & gợi ý loại xe
+│   ├── ocr_bien_so.py                  # Đọc ký tự OCR (TrOCR / PyTorch)
+│   ├── ocr_training/                   # Pipeline huấn luyện & đánh giá OCR
+│   │   ├── dataset_ocr.py              # Xử lý dataset huấn luyện OCR
+│   │   ├── evaluate_ocr.py             # Đánh giá mô hình OCR
+│   │   └── train_ocr.py                # Huấn luyện mô hình OCR
+│   ├── phat_hien_bien_so.py            # Phát hiện & cắt vùng biển số (YOLO)
+│   └── tien_xu_ly_anh.py               # Đọc ảnh, tiền xử lý & chuẩn hóa khung hình
 ├── du_lieu/                            # Tầng truy cập dữ liệu PostgreSQL
+│   ├── __init__.py
 │   ├── ket_noi_db.py                   # Kết nối & helper truy vấn PostgreSQL
-│   ├── kho_nhan_vien.py                # CRUD NhanVien & PhanCong
+│   ├── kho_gia_bao_cao.py              # DonGia & dữ liệu báo cáo
 │   ├── kho_khu_vuc.py                  # CRUD Tang & KhuVuc
 │   ├── kho_luot_gui.py                 # CRUD Xe & LuotGui
-│   ├── kho_gia_bao_cao.py              # DonGia & dữ liệu báo cáo
-│   ├── khoi_tao_db.sql                 # Schema 7 bảng + dữ liệu mẫu
-│   └── khoi_tao_db.py                  # Script tự tạo DB & nạp khoi_tao_db.sql
+│   ├── kho_nhan_vien.py                # CRUD NhanVien & PhanCong
+│   ├── khoi_tao_db.py                  # Script tự tạo DB & nạp khoi_tao_db.sql
+│   └── khoi_tao_db.sql                 # Schema 7 bảng + dữ liệu mẫu
+├── giao_dien/                          # Tầng giao diện (Flask templates & static)
+│   ├── static/
+│   │   ├── css/
+│   │   │   ├── dung_chung.css          # Biến màu, nút, badge chung & trang đăng nhập
+│   │   │   ├── nhan_vien_ca_truc.css   # Giao diện mobile-first nhân viên (.nv-*)
+│   │   │   └── quan_ly.css             # Giao diện dashboard quản lý (.ql-*)
+│   │   ├── images/
+│   │   │   └── logo-tinh-quang.png     # Logo Tinh Quang
+│   │   └── js/
+│   │       ├── bao_cao.js
+│   │       ├── chon_vi_tri.js
+│   │       ├── dinh_gia.js
+│   │       ├── quan_ly_khu_vuc.js
+│   │       ├── quan_ly_nhan_vien.js
+│   │       ├── quet_bien_so.js
+│   │       └── tim_kiem_xe.js
+│   └── templates/
+│       ├── dang_nhap.html
+│       ├── nhan_vien/
+│       │   ├── quet_bien_so.html
+│       │   ├── xe_ra.html
+│       │   ├── chon_vi_tri.html
+│       │   └── tim_kiem_xe.html
+│       └── quan_ly/
+│           ├── base_quan_ly.html
+│           ├── bao_cao.html
+│           ├── quan_ly_nhan_vien.html
+│           ├── quan_ly_khu_vuc.html
+│           └── dinh_gia.html
+├── models/                             # Trọng số & checkpoint mô hình AI
+│   ├── detector/
+│   │   └── license-plate-finetune-v1m.pt
+│   └── ocr/
+│       └── trocr_vn/
+│           ├── config.json
+│           ├── generation_config.json
+│           ├── model.safetensors
+│           ├── preprocessor_config.json
+│           ├── sentencepiece.bpe.model
+│           ├── special_tokens_map.json
+│           ├── tokenizer_config.json
+│           └── tokenizer.json
 ├── nghiep_vu/                          # Tầng xử lý nghiệp vụ
-│   ├── xac_thuc_xu_ly.py               # Đăng nhập & phân quyền theo vai trò
+│   ├── __init__.py
 │   ├── dieu_hanh_bai_xu_ly.py          # Quét xe vào, xếp khu, tìm xe, xe ra & tính phí
-│   └── quan_tri_xu_ly.py               # Quản trị nhân viên, khu vực, bảng giá, báo cáo
-└── giao_dien/                          # Tầng giao diện (Flask templates & static)
-    ├── static/
-    │   ├── css/
-    │   │   ├── dung_chung.css          # Biến màu, nút, badge chung & trang đăng nhập
-    │   │   ├── nhan_vien_ca_truc.css   # Giao diện mobile-first nhân viên (.nv-*)
-    │   │   └── quan_ly.css             # Giao diện dashboard quản lý (.ql-*)
-    │   ├── images/
-    │   │   └── logo-tinh-quang.png     # Logo Tinh Quang
-    │   └── js/
-    │       ├── quet_bien_so.js
-    │       ├── chon_vi_tri.js
-    │       ├── tim_kiem_xe.js
-    │       ├── bao_cao.js
-    │       ├── quan_ly_nhan_vien.js
-    │       ├── quan_ly_khu_vuc.js
-    │       └── dinh_gia.js
-    └── templates/
-        ├── dang_nhap.html
-        ├── nhan_vien/
-        │   ├── quet_bien_so.html
-        │   ├── xe_ra.html
-        │   ├── chon_vi_tri.html
-        │   └── tim_kiem_xe.html
-        └── quan_ly/
-            ├── base_quan_ly.html
-            ├── bao_cao.html
-            ├── quan_ly_nhan_vien.html
-            ├── quan_ly_khu_vuc.html
-            └── dinh_gia.html
+│   ├── quan_tri_xu_ly.py               # Quản trị nhân viên, khu vực, bảng giá, báo cáo
+│   └── xac_thuc_xu_ly.py               # Đăng nhập & phân quyền theo vai trò
+├── ocr_data/                           # Dataset train/val cho OCR
+│   ├── imgs/
+│   │   ├── train/
+│   │   └── val/
+│   └── labels/
+│       ├── train.txt
+│       └── val.txt
+└── outputs/                            # Kết quả đánh giá mô hình OCR
+    ├── ocr_eval_trocr/
+    │   ├── confusion_matrix_ocr.png
+    │   ├── metrics.json
+    │   └── val_predictions.csv
+    └── ocr_eval_trocr_before/
+        ├── confusion_matrix_ocr.png
+        ├── metrics.json
+        └── val_predictions.csv
 ```
 
 ---
